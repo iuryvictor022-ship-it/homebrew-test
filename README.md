@@ -9,6 +9,8 @@ This is **not Minecraft** and is not a port of Minecraft Xbox 360 Edition. It co
 The project deliberately avoids leaked or proprietary source code. A successful desktop build does not prove PS4 compatibility.
 
 ## Implemented
+- Experimental clean-room PowerPC interpreter subset: `addi`, `addis`, `ori`, `oris`, `xori`, `andi.` and unconditional `b`.
+- Big-endian 32-bit instruction decoding and smoke tests wired into the CI executable.
 
 - C++17/CMake project structure.
 - Procedural voxel chunk generation with grass, soil, and stone block IDs.
@@ -31,6 +33,10 @@ cmake --build build --parallel
 
 The program writes `voxel-preview.ppm` in its working directory. Open it with an image viewer that supports PPM, or convert it to PNG with an image tool.
 
+## Xbox 360 emulation research status
+
+The new `x360::PpcCpu` module is only an instruction-interpreter experiment. It does not load or execute `Default.xex`, and it is not an Xbox 360 emulator. It currently lacks the full Xenon CPU (including multiple hardware threads/VMX), memory and MMIO map, guest operating system/kernel services, GPU/Xenos command processing, audio, storage devices, and title-specific runtime support. The uploaded archive was inventoried by filename and size only; proprietary game contents are not incorporated into this repository.
+
 ## Current limitations
 
 - The renderer is a CPU proof-of-concept, not a GPU renderer.
@@ -41,11 +47,11 @@ The program writes `voxel-preview.ppm` in its working directory. Open it with an
 
 ## Next milestones
 
-1. Add deterministic world/chunk coordinates and neighboring-chunk face culling.
-2. Add collision and a playable input loop/window on desktop.
-3. Add original procedural texture patterns and a simple block selection HUD.
-4. Add save/load for this prototype's own world format.
-5. Evaluate a legitimate PS4 platform backend only after the desktop prototype is stable and the required development access/toolchain is available.
+1. Expand the isolated PowerPC interpreter with instruction tests and a safe guest-memory model.
+2. Research legitimate, documented Xbox 360 executable/container formats without bypassing access controls or using leaked source.
+3. Add original procedural texture patterns and a simple block selection HUD to the independent voxel prototype.
+4. Add collision, save/load, and an interactive desktop input loop.
+5. Evaluate a legitimate PS4 homebrew backend only after the desktop prototype is stable and the required development access/toolchain is available.
 
 ## Legal and technical boundaries
 
