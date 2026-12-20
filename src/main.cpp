@@ -9,8 +9,8 @@
 #include <iostream>
 
 int main() {
-    if (!x360::run_cpu_smoke_tests()) {
-        std::cerr << "PowerPC CPU smoke tests failed\n";
+    if (!x360::run_cpu_smoke_tests() || !x360::run_xex_header_tests()) {
+        std::cerr << "Xbox 360 research metadata/CPU smoke tests failed\n";
         return 1;
     }
     voxel::World small_world(16, 8, 16);
