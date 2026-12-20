@@ -1,5 +1,6 @@
 #include "voxel/chunk.hpp"
 #include "voxel/mesh.hpp"
+#include "voxel/player.hpp"
 #include "voxel/world.hpp"
 
 #include <iostream>
@@ -21,16 +22,26 @@ int main() {
         }
     }
 
+    voxel::Player player;
+    const voxel::Vec3 view = player.forward();
+    const auto hit = voxel::raycast_blocks(chunk, {8.5f, 14.0f, 8.5f},
+                                            {0.0f, -1.0f, 0.0f}, 20.0f);
+    player.update({1.0f, 0.0f, 0.0f, 12.0f, -4.0f}, 1.0f / 60.0f);
+
     if (solid_blocks == 0 || mesh.vertices.empty() ||
-        mesh.vertices.size() % 6 != 0) {
+        mesh.vertices.size() % 6 != 0 || !hit ||
+        view.z < 0.99f || player.position.z <= 8.0f) {
         std::cerr << "Prototype validation failed\n";
         return 1;
     }
 
     std::cout << "Legacy Voxel research core: OK\n"
-              << "Chunk dimensions: " << voxel::Chunk::Width << "x"
+              << "Chunk: " << voxel::Chunk::Width << "x"
               << voxel::Chunk::Height << "x" << voxel::Chunk::Depth << "\n"
-              << "Generated solid blocks: " << solid_blocks << "\n"
-              << "Visible mesh triangles: " << mesh.vertices.size() / 3 << "\n";
+              << "Solid blocks: " << solid_blocks << "\n"
+              << "Visible mesh triangles: " << mesh.vertices.size() / 3 << "\n"
+              << "Player controller and block raycast: OK\n"
+              << "Target block: " << hit->x << "," << hit->y << ","
+              << hit->z << "\n";
     return 0;
 }
