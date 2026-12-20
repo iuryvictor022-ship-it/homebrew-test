@@ -2,20 +2,34 @@
 
 #include <array>
 #include <cstdint>
+#include <vector>
 
 namespace x360 {
 
-// Minimal, clean-room PowerPC instruction interpreter used for research.
-// This is not an Xbox 360 CPU implementation or an XEX loader.
+// Bounded big-endian guest RAM model for isolated CPU experiments.
+class GuestMemory {
+public:
+    explicit GuestMemory(std::size_t size = 1024u * 1024u);
+
+    bool read8(std::uint32_t address, std::uint8_t& value) const;
+    bool read32(std::uint32_t address, std::uint32_t& value) const;
+    bool write8(std::uint32_t address, std::uint8_t value);
+    bool write32(std::uint32_t address, std::uint32_t value);
+    std::size_t size() const noexcept { return bytes_.size(); }
+
+private:
+    std::vector<std::uint8_t> bytes_;
+};
+
+// Clean-room PowerPC subset only; not a Xenon implementation or XEX loader.
 class PpcCpu {
 public:
     std::array<std::uint64_t, 32> gpr{};
     std::uint64_t pc = 0;
+    std::uint64_t lr = 0;
+    GuestMemory memory{};
 
-    // Executes one 32-bit PowerPC instruction. Returns false for
-    // instructions outside the deliberately small supported subset.
     bool step(std::uint32_t instruction);
-
     static std::uint32_t decode_big_endian(const std::array<std::uint8_t, 4>& bytes);
 };
 
