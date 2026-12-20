@@ -4,6 +4,8 @@ project(legacy_voxel_research LANGUAGES CXX)
 add_executable(legacy_voxel
     src/main.cpp
     src/world.cpp
+    src/chunk.cpp
+    src/mesh.cpp
 )
 
 target_include_directories(legacy_voxel PRIVATE include)
