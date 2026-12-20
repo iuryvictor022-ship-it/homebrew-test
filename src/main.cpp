@@ -1,3 +1,4 @@
+#include "x360/cpu_tests.hpp"
 #include "voxel/chunk.hpp"
 #include "voxel/interaction.hpp"
 #include "voxel/mesh.hpp"
@@ -8,6 +9,10 @@
 #include <iostream>
 
 int main() {
+    if (!x360::run_cpu_smoke_tests()) {
+        std::cerr << "PowerPC CPU smoke tests failed\\n";
+        return 1;
+    }
     voxel::World small_world(16, 8, 16);
     small_world.generate_demo_terrain();
 
