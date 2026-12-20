@@ -49,6 +49,7 @@ int main() {
         return 1;
     }
 
+    std::cout << "Xbox 360 PowerPC research subset: OK\n";
     std::cout << "Legacy Voxel research core: OK\n"
               << "Chunk: " << voxel::Chunk::Width << "x"
               << voxel::Chunk::Height << "x" << voxel::Chunk::Depth << "\n"
