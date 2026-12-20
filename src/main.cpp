@@ -1,6 +1,7 @@
 #include "voxel/chunk.hpp"
 #include "voxel/mesh.hpp"
 #include "voxel/player.hpp"
+#include "voxel/renderer.hpp"
 #include "voxel/world.hpp"
 
 #include <iostream>
@@ -14,19 +15,23 @@ int main() {
     const voxel::Mesh mesh = voxel::build_visible_face_mesh(chunk);
 
     std::size_t solid_blocks = 0;
-    for (int y = 0; y < voxel::Chunk::Height; ++y) {
-        for (int z = 0; z < voxel::Chunk::Depth; ++z) {
-            for (int x = 0; x < voxel::Chunk::Width; ++x) {
+    for (int y = 0; y < voxel::Chunk::Height; ++y)
+        for (int z = 0; z < voxel::Chunk::Depth; ++z)
+            for (int x = 0; x < voxel::Chunk::Width; ++x)
                 if (chunk.get(x, y, z) != 0) ++solid_blocks;
-            }
-        }
-    }
 
     voxel::Player player;
     const voxel::Vec3 view = player.forward();
     const auto hit = voxel::raycast_blocks(chunk, {8.5f, 14.0f, 8.5f},
                                             {0.0f, -1.0f, 0.0f}, 20.0f);
     player.update({1.0f, 0.0f, 0.0f, 12.0f, -4.0f}, 1.0f / 60.0f);
+
+    voxel::SoftwareRenderer renderer(480, 270);
+    renderer.render(mesh, player);
+    if (!renderer.save_ppm("voxel-preview.ppm")) {
+        std::cerr << "Could not save preview image\n";
+        return 1;
+    }
 
     if (solid_blocks == 0 || mesh.vertices.empty() ||
         mesh.vertices.size() % 6 != 0 || !hit ||
@@ -41,7 +46,6 @@ int main() {
               << "Solid blocks: " << solid_blocks << "\n"
               << "Visible mesh triangles: " << mesh.vertices.size() / 3 << "\n"
               << "Player controller and block raycast: OK\n"
-              << "Target block: " << hit->x << "," << hit->y << ","
-              << hit->z << "\n";
+              << "Software 3D preview: voxel-preview.ppm (480x270)\n";
     return 0;
 }
