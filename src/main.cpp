@@ -1,4 +1,5 @@
 #include "voxel/chunk.hpp"
+#include "voxel/interaction.hpp"
 #include "voxel/mesh.hpp"
 #include "voxel/player.hpp"
 #include "voxel/renderer.hpp"
@@ -24,6 +25,9 @@ int main() {
     const voxel::Vec3 view = player.forward();
     const auto hit = voxel::raycast_blocks(chunk, {8.5f, 14.0f, 8.5f},
                                             {0.0f, -1.0f, 0.0f}, 20.0f);
+    voxel::Chunk edit_test = chunk;
+    const bool removed = hit && voxel::remove_targeted_block(edit_test, *hit);
+    const bool placed = hit && voxel::place_block_adjacent(edit_test, *hit, 2);
     player.update({1.0f, 0.0f, 0.0f, 12.0f, -4.0f}, 1.0f / 60.0f);
 
     voxel::SoftwareRenderer renderer(480, 270);
@@ -34,7 +38,7 @@ int main() {
     }
 
     if (solid_blocks == 0 || mesh.vertices.empty() ||
-        mesh.vertices.size() % 6 != 0 || !hit ||
+        mesh.vertices.size() % 6 != 0 || !hit || !removed || !placed ||
         view.z < 0.99f || player.position.z <= 8.0f) {
         std::cerr << "Prototype validation failed\n";
         return 1;
@@ -46,6 +50,7 @@ int main() {
               << "Solid blocks: " << solid_blocks << "\n"
               << "Visible mesh triangles: " << mesh.vertices.size() / 3 << "\n"
               << "Player controller and block raycast: OK\n"
+              << "Block removal and placement: OK\n"
               << "Software 3D preview: voxel-preview.ppm (480x270)\n";
     return 0;
 }
