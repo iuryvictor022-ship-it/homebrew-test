@@ -8,6 +8,7 @@ add_executable(legacy_voxel
     src/mesh.cpp
     src/player.cpp
     src/renderer.cpp
+    src/interaction.cpp
 )
 
 target_include_directories(legacy_voxel PRIVATE include)
