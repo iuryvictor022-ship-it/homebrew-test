@@ -5,7 +5,9 @@ namespace {
 
 std::int64_t sign_extend(std::uint32_t value, unsigned bits) {
     const std::uint32_t sign = 1u << (bits - 1u);
-    return static_cast<std::int64_t>((value ^ sign) - sign);
+    if ((value & sign) != 0u)
+        return static_cast<std::int64_t>(value) - (std::int64_t{1} << bits);
+    return static_cast<std::int64_t>(value);
 }
 
 } // namespace
