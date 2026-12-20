@@ -6,6 +6,7 @@ add_executable(legacy_voxel
     src/world.cpp
     src/chunk.cpp
     src/mesh.cpp
+    src/player.cpp
 )
 
 target_include_directories(legacy_voxel PRIVATE include)
