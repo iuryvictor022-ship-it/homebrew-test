@@ -11,6 +11,7 @@ add_executable(legacy_voxel
     src/interaction.cpp
     src/x360/ppc_cpu.cpp
     src/x360/cpu_tests.cpp
+    src/x360/xex2_header.cpp
 )
 
 target_include_directories(legacy_voxel PRIVATE include)
