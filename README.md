@@ -9,8 +9,9 @@ This is **not Minecraft** and is not a port of Minecraft Xbox 360 Edition. It co
 The project deliberately avoids leaked or proprietary source code. A successful desktop build does not prove PS4 compatibility.
 
 ## Implemented
-- Experimental clean-room PowerPC interpreter subset: `addi`, `addis`, `ori`, `oris`, `xori`, `andi.` and unconditional `b`.
-- Big-endian 32-bit instruction decoding and smoke tests wired into the CI executable.
+- Experimental clean-room PowerPC interpreter subset: `addi`, `addis`, `ori`, `oris`, `xori`, `andi.`, `lwz`, `lbz`, `stw`, `stb`, and unconditional `b` with link-register update.
+- Bounded 1 MiB big-endian guest RAM model with alignment and bounds checks for word access.
+- Big-endian 32-bit instruction decoding and smoke tests for arithmetic, branches, memory access, and invalid/out-of-range operations.
 
 - C++17/CMake project structure.
 - Procedural voxel chunk generation with grass, soil, and stone block IDs.
@@ -35,7 +36,7 @@ The program writes `voxel-preview.ppm` in its working directory. Open it with an
 
 ## Xbox 360 emulation research status
 
-The new `x360::PpcCpu` module is only an instruction-interpreter experiment. It does not load or execute `Default.xex`, and it is not an Xbox 360 emulator. It currently lacks the full Xenon CPU (including multiple hardware threads/VMX), memory and MMIO map, guest operating system/kernel services, GPU/Xenos command processing, audio, storage devices, and title-specific runtime support. The uploaded archive was inventoried by filename and size only; proprietary game contents are not incorporated into this repository.
+The `x360::PpcCpu` module is only an instruction-interpreter experiment with a tiny bounded RAM model. It does not load or execute `Default.xex`, and it is not an Xbox 360 emulator. It lacks the full Xenon CPU (including multiple hardware threads/VMX), accurate exception and condition-register behavior, a complete memory/MMIO map, guest operating system/kernel services, GPU/Xenos command processing, audio, storage devices, and title-specific runtime support. The uploaded archive was inventoried by filename and size only; proprietary game contents are not incorporated into this repository.
 
 ## Current limitations
 
