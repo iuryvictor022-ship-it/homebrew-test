@@ -9,6 +9,8 @@ add_executable(legacy_voxel
     src/player.cpp
     src/renderer.cpp
     src/interaction.cpp
+    src/x360/ppc_cpu.cpp
+    src/x360/cpu_tests.cpp
 )
 
 target_include_directories(legacy_voxel PRIVATE include)
