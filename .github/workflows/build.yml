@@ -17,5 +17,11 @@ jobs:
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --parallel 2
-      - name: Run smoke test
+      - name: Run smoke test and render preview
         run: ./build/legacy_voxel
+      - name: Upload rendered preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: voxel-preview
+          path: voxel-preview.ppm
+          if-no-files-found: error
