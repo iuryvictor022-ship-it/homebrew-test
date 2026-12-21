@@ -47,6 +47,14 @@ bool run_cpu_smoke_tests() {
     std::uint32_t after_store = 0;
     if (cpu.memory.read32_checked(0x100u, after_store) != MemoryAccessResult::Success ||
         after_store != before_store) X360_TEST_FAIL();
+    // Byte accesses have checked range reporting and no alignment restriction.
+    std::uint8_t checked_byte = 0u;
+    if (cpu.memory.write8_checked(0x103u, 0x5au) != MemoryAccessResult::Success ||
+        cpu.memory.read8_checked(0x103u, checked_byte) != MemoryAccessResult::Success ||
+        checked_byte != 0x5au) X360_TEST_FAIL();
+    if (cpu.memory.read8_checked(0x00100000u, checked_byte) != MemoryAccessResult::OutOfBounds ||
+        cpu.memory.write8_checked(0x00100000u, 0xa5u) != MemoryAccessResult::OutOfBounds)
+        X360_TEST_FAIL();
     // Checked memory APIs distinguish alignment faults from range faults.
     std::uint32_t checked_word = 0;
     if (cpu.memory.read32_checked(1u, checked_word) != MemoryAccessResult::Misaligned) X360_TEST_FAIL();
