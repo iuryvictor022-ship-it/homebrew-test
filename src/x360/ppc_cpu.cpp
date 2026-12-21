@@ -170,6 +170,28 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         switch (xo) {
         case 40:  result = gpr[rb] - gpr[rt_rs]; break; // subf
         case 266: result = gpr[rt_rs] + gpr[rb]; break; // add
+        case 8: case 520: { // subfc / subfco: RB - RA, CA means no unsigned borrow
+            const std::uint64_t lhs = gpr[rt_rs], rhs = gpr[rb];
+            result = rhs - lhs;
+            xer = (xer & ~0x20000000u) | (rhs >= lhs ? 0x20000000u : 0u);
+            if (xo == 520u) {
+                const bool overflow = (((rhs ^ lhs) & (rhs ^ result)) >> 63u) != 0u;
+                xer = (xer & ~XER_OV) | (overflow ? XER_OV : 0u);
+                if (overflow) xer |= XER_SO;
+            }
+            break;
+        }
+        case 10: case 522: { // addc / addco: CA is unsigned carry-out
+            const std::uint64_t lhs = gpr[rt_rs], rhs = gpr[rb];
+            result = lhs + rhs;
+            xer = (xer & ~0x20000000u) | (result < lhs ? 0x20000000u : 0u);
+            if (xo == 522u) {
+                const bool overflow = ((~(lhs ^ rhs) & (lhs ^ result)) >> 63u) != 0u;
+                xer = (xer & ~XER_OV) | (overflow ? XER_OV : 0u);
+                if (overflow) xer |= XER_SO;
+            }
+            break;
+        }
         case 552: { // subfo: subtract with overflow recording
             const std::uint64_t lhs = gpr[rt_rs], rhs = gpr[rb];
             result = rhs - lhs;
