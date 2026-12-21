@@ -94,6 +94,21 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(xform(10, 15, 11, 444)) || cpu.gpr[15] != 23u) return false;
     if (!cpu.step(xform(10, 16, 11, 316)) || cpu.gpr[16] != 20u) return false;
 
+    // neg uses the architectural RT destination and RA source fields.
+    cpu.xer = 0u;
+    cpu.gpr[12] = 5u;
+    if (!cpu.step(xform(10, 12, 0, 104)) ||
+        cpu.gpr[10] != 0xfffffffffffffffbull) return false;
+    cpu.gpr[12] = 0x8000000000000000ull;
+    if (!cpu.step(xform(11, 12, 0, 104) | 1u) ||
+        cpu.gpr[11] != 0x8000000000000000ull ||
+        ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
+    cpu.gpr[12] = 0u;
+    if (!cpu.step(xform(13, 12, 0, 104) | 1u) ||
+        cpu.gpr[13] != 0u || ((cpu.cr >> 28u) & 0xfu) != 2u) return false;
+    const auto neg_invalid_pc = cpu.pc;
+    if (cpu.step(xform(14, 12, 1, 104)) || cpu.pc != neg_invalid_pc) return false;
+
     // addo sets OV and sticky SO on signed overflow; Rc copies SO into CR0.
     cpu.xer = 0u;
     cpu.gpr[10] = 0x7fffffffffffffffull;
