@@ -456,6 +456,24 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[10] = 0u;
     if (!cpu.step((40u << 26u) | (10u << 21u) | 0x114u) ||
         cpu.gpr[10] != 0xa1b2u) X360_TEST_FAIL();
+    // sthu stores the low halfword and updates RA only after success.
+    cpu.gpr[3] = 0x120u; cpu.gpr[9] = 0xdeadbeef1234a1b2ull;
+    if (cpu.step_detailed((45u << 26u) | (9u << 21u) | (3u << 16u) | 2u) !=
+            StepResult::Executed || cpu.gpr[3] != 0x122u) X360_TEST_FAIL();
+    if (!cpu.memory.read8(0x122u, high_byte) ||
+        !cpu.memory.read8(0x123u, low_byte) ||
+        high_byte != 0xa1u || low_byte != 0xb2u) X360_TEST_FAIL();
+    const auto sthu_fault_pc = cpu.pc;
+    cpu.gpr[3] = 0x121u;
+    if (cpu.step_detailed((45u << 26u) | (9u << 21u) | (3u << 16u)) !=
+            StepResult::MemoryMisaligned ||
+        cpu.gpr[3] != 0x121u || cpu.pc != sthu_fault_pc) X360_TEST_FAIL();
+    if (cpu.step_detailed((45u << 26u) | (9u << 21u)) !=
+            StepResult::InvalidForm || cpu.pc != sthu_fault_pc) X360_TEST_FAIL();
+    cpu.gpr[3] = 0x100000u;
+    if (cpu.step_detailed((45u << 26u) | (9u << 21u) | (3u << 16u)) !=
+            StepResult::MemoryOutOfBounds ||
+        cpu.gpr[3] != 0x100000u || cpu.pc != sthu_fault_pc) X360_TEST_FAIL();
     const std::uint32_t branch_pc = static_cast<std::uint32_t>(cpu.pc);
     if (!cpu.step((18u << 26u) | 9u) || cpu.pc != branch_pc + 8u || cpu.lr != branch_pc + 4u) X360_TEST_FAIL();
     // X-form integer arithmetic and logical instructions.
