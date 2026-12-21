@@ -894,6 +894,21 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
         gpr[rt_rs] = value; pc = next_pc; return StepResult::Executed;
     }
+    case 41: case 43: { // lhzu / lhau (halfword load with update)
+        if (ra == 0u || ra == rt_rs) return StepResult::InvalidForm;
+        std::uint16_t value = 0;
+        std::uint32_t address = 0;
+        if (!resolve_guest_address(base, static_cast<std::int16_t>(immediate), address))
+            return StepResult::MemoryOutOfBounds;
+        const auto access = memory.read16_checked(address, value);
+        if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+        if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
+        gpr[rt_rs] = opcode == 41u
+            ? static_cast<std::uint64_t>(value)
+            : static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int16_t>(value)));
+        gpr[ra] = address;
+        pc = next_pc; return StepResult::Executed;
+    }
     case 42: { // lha
         std::uint16_t value = 0;
         std::uint32_t address = 0;
