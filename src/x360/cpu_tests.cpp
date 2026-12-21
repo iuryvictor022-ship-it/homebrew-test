@@ -727,6 +727,14 @@ bool run_cpu_smoke_tests() {
     cpu.pc = 0xfffffffffffffff8ull;
     if (!cpu.step(bc_forward) || cpu.pc != 0u) return false;
 
+    // Unconditional relative branches use the same modulo-64-bit target
+    // arithmetic and must not invoke signed overflow for high guest PCs.
+    const std::uint32_t b_forward = (18u << 26u) | 8u;
+    cpu.pc = 0x8000000000001000ull;
+    if (!cpu.step(b_forward) || cpu.pc != 0x8000000000001008ull) return false;
+    cpu.pc = 0xfffffffffffffff8ull;
+    if (!cpu.step(b_forward) || cpu.pc != 0u) return false;
+
     // bclrl branches to the old aligned LR, then stores the return address.
     cpu.lr = 0x2347u;
     const auto link_return_address = cpu.pc + 4u;
