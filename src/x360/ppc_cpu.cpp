@@ -42,6 +42,15 @@ bool GuestMemory::read8(std::uint32_t address, std::uint8_t& value) const {
     return true;
 }
 
+bool GuestMemory::read16(std::uint32_t address, std::uint16_t& value) const {
+    if (address > bytes_.size() || bytes_.size() - address < 2u || (address & 1u))
+        return false;
+    value = static_cast<std::uint16_t>(
+        (static_cast<std::uint16_t>(bytes_[address]) << 8u) |
+        static_cast<std::uint16_t>(bytes_[address + 1u]));
+    return true;
+}
+
 bool GuestMemory::read32(std::uint32_t address, std::uint32_t& value) const {
     if (address > bytes_.size() || bytes_.size() - address < 4u || (address & 3u))
         return false;
@@ -55,6 +64,14 @@ bool GuestMemory::read32(std::uint32_t address, std::uint32_t& value) const {
 bool GuestMemory::write8(std::uint32_t address, std::uint8_t value) {
     if (address >= bytes_.size()) return false;
     bytes_[address] = value;
+    return true;
+}
+
+bool GuestMemory::write16(std::uint32_t address, std::uint16_t value) {
+    if (address > bytes_.size() || bytes_.size() - address < 2u || (address & 1u))
+        return false;
+    bytes_[address] = static_cast<std::uint8_t>(value >> 8u);
+    bytes_[address + 1u] = static_cast<std::uint8_t>(value);
     return true;
 }
 
@@ -178,6 +195,24 @@ bool PpcCpu::step(std::uint32_t instruction) {
         gpr[ra] = gpr[rt_rs] & immediate;
         set_cr0_from_unsigned(cr, gpr[ra]);
         pc = next_pc; return true;
+    case 40: { // lhz
+        std::uint16_t value = 0;
+        const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
+        if (!memory.read16(address, value)) return false;
+        gpr[rt_rs] = value; pc = next_pc; return true;
+    }
+    case 42: { // lha
+        std::uint16_t value = 0;
+        const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
+        if (!memory.read16(address, value)) return false;
+        gpr[rt_rs] = static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int16_t>(value)));
+        pc = next_pc; return true;
+    }
+    case 44: { // sth
+        const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
+        if (!memory.write16(address, static_cast<std::uint16_t>(gpr[rt_rs]))) return false;
+        pc = next_pc; return true;
+    }
     case 32: { // lwz
         std::uint32_t value = 0;
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
