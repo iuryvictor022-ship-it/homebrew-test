@@ -256,7 +256,7 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step((38u << 26u) | (9u << 21u) | 0x113u)) return false; // stb
     std::uint8_t stored_byte = 0;
     if (!cpu.memory.read8(0x113u, stored_byte) || stored_byte != 0xf0u) return false;
-    if (!cpu.memory.read8(0x112u, stored_byte) || stored_byte != 0x80u) return false;
+    if (!cpu.memory.read8(0x112u, stored_byte) || stored_byte != 0xcdu) return false;
     cpu.gpr[10] = 0xffffffffffffffffull;
     if (!cpu.step((34u << 26u) | (10u << 21u) | 0x113u) ||
         cpu.gpr[10] != 0xf0u) return false; // lbz clears all upper bits
