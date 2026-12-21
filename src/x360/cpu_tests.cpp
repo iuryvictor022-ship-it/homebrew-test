@@ -879,7 +879,7 @@ bool run_cpu_smoke_tests() {
         cpu.gpr[4] != 0x9abcdef0u || cpu.pc != 0x7f04u) X360_TEST_FAIL();
     cpu.cr = 0x12345678u; cpu.gpr[5] = 0xaabbccddu;
     if (!cpu.step(make_cr_transfer(144u, 5u, 0x90u)) ||
-        cpu.cr != 0xa234b678u || cpu.pc != 0x7f08u) X360_TEST_FAIL();
+        cpu.cr != 0xa23b5678u || cpu.pc != 0x7f08u) X360_TEST_FAIL();
     const auto cr_fault_pc = cpu.pc;
     const auto cr_fault_value = cpu.cr;
     if (cpu.step_detailed(make_cr_transfer(19u, 4u, 1u)) != StepResult::InvalidForm ||
