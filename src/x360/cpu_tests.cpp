@@ -979,6 +979,25 @@ bool run_cpu_smoke_tests() {
     cpu.pc = 0x5000u; cpu.cr = 0x80000000u;
     if (!cpu.step(bc_cr_false) || cpu.pc != 0x5004u) X360_TEST_FAIL();
 
+    // Every BI value must address the architecturally numbered CR bit
+    // (BI=0 is the most-significant bit); verify both taken and not-taken.
+    for (unsigned bi = 0u; bi < 32u; ++bi) {
+        const std::uint32_t bit_mask = std::uint32_t{1u} << (31u - bi);
+        const std::uint32_t bc_selected_cr_bit =
+            (16u << 26u) | (12u << 21u) | (bi << 16u) | 8u;
+        cpu.pc = 0x9000u + static_cast<std::uint64_t>(bi) * 0x10u;
+        cpu.ctr = 0x55u;
+        cpu.cr = bit_mask;
+        if (!cpu.step(bc_selected_cr_bit) ||
+            cpu.pc != 0x9008u + static_cast<std::uint64_t>(bi) * 0x10u ||
+            cpu.ctr != 0x55u) X360_TEST_FAIL();
+        cpu.pc = 0x9000u + static_cast<std::uint64_t>(bi) * 0x10u;
+        cpu.cr = 0u;
+        if (!cpu.step(bc_selected_cr_bit) ||
+            cpu.pc != 0x9004u + static_cast<std::uint64_t>(bi) * 0x10u ||
+            cpu.ctr != 0x55u) X360_TEST_FAIL();
+    }
+
     // A negative conditional-branch displacement is sign-extended from BD.
     const auto backward_branch_pc = cpu.pc;
     const std::uint32_t bc_backward =
