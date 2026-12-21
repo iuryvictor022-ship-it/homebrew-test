@@ -69,6 +69,18 @@ bool run_cpu_smoke_tests() {
     const std::uint32_t bc_ctr_nonzero = (16u << 26u) | 8u;
     if (!cpu.step(bc_ctr_nonzero) || cpu.ctr != 1u || cpu.pc != ctr_pc + 8u) return false;
 
+    // bclrl branches to the old aligned LR, then stores the return address.
+    cpu.lr = 0x2347u;
+    const auto link_return_address = cpu.pc + 4u;
+    const std::uint32_t bclrl = (19u << 26u) | (20u << 21u) | (16u << 1u) | 1u;
+    if (!cpu.step(bclrl) || cpu.pc != 0x2344u || cpu.lr != link_return_address) return false;
+    // A failed CR condition falls through without changing LR.
+    cpu.lr = 0x3457u; cpu.ctr = 2u; cpu.cr = 0u;
+    const auto fallthrough_pc = cpu.pc;
+    const std::uint32_t bclr_if_cr_bit_set = (19u << 26u) | (2u << 21u) | (16u << 1u);
+    if (!cpu.step(bclr_if_cr_bit_set) || cpu.pc != fallthrough_pc + 4u ||
+        cpu.lr != 0x3457u || cpu.ctr != 1u) return false;
+
     const std::array<std::uint8_t, 4> bytes{{0x38, 0x60, 0x00, 0x2a}};
     if (PpcCpu::decode_big_endian(bytes) != ((14u << 26u) | (3u << 21u) | 42u)) return false;
     const auto before = cpu.pc;
