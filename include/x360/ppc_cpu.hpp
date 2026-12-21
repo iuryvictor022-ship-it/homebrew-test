@@ -13,8 +13,10 @@ public:
     explicit GuestMemory(std::size_t size = 1024u * 1024u);
 
     bool read8(std::uint32_t address, std::uint8_t& value) const;
+    bool read16(std::uint32_t address, std::uint16_t& value) const;
     bool read32(std::uint32_t address, std::uint32_t& value) const;
     bool write8(std::uint32_t address, std::uint8_t value);
+    bool write16(std::uint32_t address, std::uint16_t value);
     bool write32(std::uint32_t address, std::uint32_t value);
     std::size_t size() const noexcept { return bytes_.size(); }
 
