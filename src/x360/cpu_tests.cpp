@@ -35,7 +35,7 @@ bool run_cpu_smoke_tests() {
     return !cpu.step(0u) && cpu.pc == before;
 }
 bool run_xex_header_tests() {
-    std::vector<std::uint8_t> bytes(32u, 0u);
+    std::vector<std::uint8_t> bytes(40u, 0u);
     bytes[0]='X'; bytes[1]='E'; bytes[2]='X'; bytes[3]='2';
     // Two optional header records; values are metadata offsets/flags only.
     bytes[7]=0x01; // module flags
