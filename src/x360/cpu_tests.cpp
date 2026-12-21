@@ -1023,7 +1023,7 @@ bool run_cpu_smoke_tests() {
     if (run_cpu.run_steps(1u, executed_steps) != StepResult::Executed ||
         executed_steps != 1u || run_cpu.gpr[3] != 5u ||
         run_cpu.gpr[4] != 0u || run_cpu.pc != 4u) X360_TEST_FAIL();
-    if (run_cpu.run_steps(4u, executed_steps) != StepResult::MemoryOutOfBounds ||
+    if (run_cpu.run_steps(4u, executed_steps) != StepResult::InvalidInstruction ||
         executed_steps != 1u || run_cpu.gpr[4] != 12u ||
         run_cpu.pc != 8u) X360_TEST_FAIL();
     if (run_cpu.run_steps(0u, executed_steps) != StepResult::Executed ||
