@@ -49,6 +49,8 @@ public:
     StepResult step_detailed(std::uint32_t instruction);
     // Fetch one big-endian instruction at PC from guest RAM, then execute it.
     StepResult step_from_memory();
+    // Execute at most max_steps sequential guest instructions; stop on first fault.
+    StepResult run_steps(std::size_t max_steps, std::size_t& executed_steps);
     bool step(std::uint32_t instruction) { return step_detailed(instruction) == StepResult::Executed; }
     static std::uint32_t decode_big_endian(const std::array<std::uint8_t, 4>& bytes);
 };
