@@ -1007,9 +1007,13 @@ bool run_cpu_smoke_tests() {
     if (!fetch_cpu.memory.write32(0u, addi_r3_42) ||
         fetch_cpu.step_from_memory() != StepResult::Executed ||
         fetch_cpu.gpr[3] != 42u || fetch_cpu.pc != 4u) X360_TEST_FAIL();
-    if (!fetch_cpu.memory.write32(4u, 0u) ||
+    const std::uint32_t addi_r4_r3_minus1 = (14u << 26u) | (4u << 21u) | (3u << 16u) | 0xffffu;
+    if (!fetch_cpu.memory.write32(4u, addi_r4_r3_minus1) ||
+        fetch_cpu.step_from_memory() != StepResult::Executed ||
+        fetch_cpu.gpr[4] != 41u || fetch_cpu.pc != 8u) X360_TEST_FAIL();
+    if (!fetch_cpu.memory.write32(8u, 0u) ||
         fetch_cpu.step_from_memory() != StepResult::InvalidInstruction ||
-        fetch_cpu.pc != 4u) X360_TEST_FAIL();
+        fetch_cpu.pc != 8u) X360_TEST_FAIL();
     fetch_cpu.pc = 2u;
     if (fetch_cpu.step_from_memory() != StepResult::MemoryMisaligned ||
         fetch_cpu.pc != 2u) X360_TEST_FAIL();
