@@ -848,7 +848,7 @@ bool run_cpu_smoke_tests() {
         return (19u << 26u) | (bf << 23u) | (bfa << 18u);
     };
     cpu.pc = 0x7f20u; cpu.cr = 0x12345678u;
-    if (!cpu.step(make_mcrf(2u, 5u)) || cpu.cr != 0x12545678u ||
+    if (!cpu.step(make_mcrf(2u, 5u)) || cpu.cr != 0x12645678u ||
         cpu.pc != 0x7f24u) X360_TEST_FAIL();
     const auto mcrf_fault_cr = cpu.cr;
     const auto mcrf_fault_pc = cpu.pc;
