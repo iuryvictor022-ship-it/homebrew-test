@@ -72,3 +72,5 @@ The partial PowerPC subset also covers `sld` and `srd` doubleword logical shifts
 Additional memory regression tests verify that `stb` truncates to the low byte without changing adjacent memory, byte accesses permit unaligned addresses, `lbz` clears all upper GPR bits, and `sth` writes the low halfword in big-endian byte order with a matching `lhz` readback.
 
 Byte-memory boundary tests also cover the final valid guest-RAM byte, rejection of the first out-of-range byte, preservation of a failed load's destination and PC, and preservation of memory after a failed byte store.
+
+Update-form word-instruction tests also verify that `lwzu` and `stwu` reject `RA=0`, that `lwzu` rejects `RA=RT`, and that these invalid encodings leave guest registers and the program counter unchanged.
