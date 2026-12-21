@@ -1181,6 +1181,22 @@ bool run_cpu_smoke_tests() {
         indexed_cpu.gpr[3] != 0x120u) X360_TEST_FAIL();
     if (indexed_cpu.step_detailed(make_indexed(8u, 3u, 4u, 247u)) != StepResult::Executed ||
         indexed_cpu.gpr[3] != 0x121u) X360_TEST_FAIL();
+    // Indexed sthx/sthux write the low halfword in guest big-endian order.
+    indexed_cpu.pc = 0u; indexed_cpu.gpr[3] = 0x140u; indexed_cpu.gpr[4] = 2u;
+    indexed_cpu.gpr[6] = 0x89abcdefu;
+    if (indexed_cpu.step_detailed(make_indexed(6u, 3u, 4u, 407u)) != StepResult::Executed ||
+        indexed_cpu.gpr[3] != 0x140u || indexed_cpu.pc != 4u) X360_TEST_FAIL();
+    std::uint16_t indexed_half = 0u;
+    if (!indexed_cpu.memory.read16(0x142u, indexed_half) || indexed_half != 0xcdefu)
+        X360_TEST_FAIL();
+    indexed_cpu.gpr[3] = 0x140u; indexed_cpu.pc = 0u;
+    if (indexed_cpu.step_detailed(make_indexed(6u, 3u, 4u, 439u)) != StepResult::Executed ||
+        indexed_cpu.gpr[3] != 0x142u || indexed_cpu.pc != 4u) X360_TEST_FAIL();
+    if (!indexed_cpu.memory.read16(0x142u, indexed_half) || indexed_half != 0xcdefu)
+        X360_TEST_FAIL();
+    indexed_cpu.pc = 0x84u; indexed_cpu.gpr[3] = 0x141u; indexed_cpu.gpr[4] = 0u;
+    if (indexed_cpu.step_detailed(make_indexed(6u, 3u, 4u, 439u)) != StepResult::MemoryMisaligned ||
+        indexed_cpu.gpr[3] != 0x141u || indexed_cpu.pc != 0x84u) X360_TEST_FAIL();
     // Store faults and illegal update forms leave memory, base and PC unchanged.
     indexed_cpu.pc = 0x80u; indexed_cpu.gpr[3] = 0x100000u;
     indexed_cpu.gpr[4] = 0u; indexed_cpu.gpr[7] = 0xaabbccddu;
