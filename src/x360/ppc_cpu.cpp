@@ -987,6 +987,16 @@ StepResult PpcCpu::step_from_memory() {
     return step_detailed(instruction);
 }
 
+StepResult PpcCpu::run_steps(std::size_t max_steps, std::size_t& executed_steps) {
+    executed_steps = 0;
+    while (executed_steps < max_steps) {
+        const StepResult result = step_from_memory();
+        if (result != StepResult::Executed) return result;
+        ++executed_steps;
+    }
+    return StepResult::Executed;
+}
+
 std::uint32_t PpcCpu::decode_big_endian(const std::array<std::uint8_t, 4>& b) {
     return (static_cast<std::uint32_t>(b[0]) << 24u) |
            (static_cast<std::uint32_t>(b[1]) << 16u) |
