@@ -369,7 +369,7 @@ bool run_cpu_smoke_tests() {
             StepResult::MemoryMisaligned ||
         cpu.gpr[19] != 0x100u || cpu.gpr[20] != 0x1234u ||
         cpu.pc != halfword_update_pc) X360_TEST_FAIL();
-    if (cpu.step_detailed((43u << 26u) | (20u << 21u) | (19u << 16u)) !=
+    if (cpu.step_detailed((43u << 26u) | (20u << 21u)) !=
             StepResult::InvalidForm ||
         cpu.gpr[19] != 0x100u || cpu.pc != halfword_update_pc) X360_TEST_FAIL();
     if (cpu.step_detailed((41u << 26u) | (19u << 21u) | (19u << 16u)) !=
