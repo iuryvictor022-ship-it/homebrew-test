@@ -87,7 +87,7 @@ The selected PowerPC `isel` instruction is implemented as a conditional GPR sele
 The selected `mcrxr` X-form instruction transfers XER[SO, OV, CA] into the requested CR field and clears those three modeled flags. Regression tests cover all three flags set, a partial flag combination, preservation of unrelated modeled XER bits, and rejection of reserved encodings.
 
 
-The isolated CPU subset now includes DS-form `ld`/`ldu` and `std`/`stdu` with big-endian 64-bit memory access, 8-byte alignment and bounds checks, and update-form register validation. The `lwa` DS-form variant remains unsupported; regression tests cover normal and update forms, faults, reserved encodings, and update-state preservation.
+The isolated CPU subset now includes DS-form `ld`/`ldu` and `std`/`stdu` with big-endian 64-bit memory access, 8-byte alignment and bounds checks, and update-form register validation. The `lwa` DS-form variant is implemented with signed 32-to-64-bit extension; tests cover positive/negative values, bounds faults, reserved encodings, and destination-register preservation. The CPU can also fetch one aligned big-endian instruction from guest RAM at `pc` via `step_from_memory()`, with explicit misalignment/out-of-bounds results; this remains a single-step harness, not a complete execution runtime.
 
 
 The DS-form load subset also implements `lwa` (load word algebraic): it reads a big-endian 32-bit word with word alignment and sign-extends it into the 64-bit GPR. Regression cases cover positive and negative values, alignment faults, and rejection of the reserved DS XO encoding.
