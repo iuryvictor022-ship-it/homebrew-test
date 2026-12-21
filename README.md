@@ -91,3 +91,5 @@ The isolated CPU subset now includes DS-form `ld`/`ldu` and `std`/`stdu` with bi
 
 
 The DS-form load subset also implements `lwa` (load word algebraic): it reads a big-endian 32-bit word with word alignment and sign-extends it into the 64-bit GPR. Regression cases cover positive and negative values, alignment faults, and rejection of the reserved DS XO encoding.
+
+`GuestMemory` also exposes checked byte reads/writes alongside the checked halfword, word, and doubleword APIs. Byte accesses intentionally have no alignment restriction; all checked widths distinguish out-of-bounds accesses, and multi-byte widths additionally report alignment faults. The byte-load/store instruction paths use these checked APIs.
