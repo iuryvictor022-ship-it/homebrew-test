@@ -8,6 +8,33 @@
 
 namespace x360 {
 bool run_cpu_smoke_tests() {
+    // Empty and undersized guest RAM must fail safely without changing outputs.
+    GuestMemory empty_memory(0u);
+    std::uint8_t empty_byte = 0x5au;
+    std::uint16_t empty_half = 0x1234u;
+    std::uint32_t empty_word = 0x12345678u;
+    std::uint64_t empty_double = 0x123456789abcdef0ull;
+    if (empty_memory.read8_checked(0u, empty_byte) != MemoryAccessResult::OutOfBounds ||
+        empty_byte != 0x5au ||
+        empty_memory.write8_checked(0u, 0xa5u) != MemoryAccessResult::OutOfBounds)
+        X360_TEST_FAIL();
+    if (empty_memory.read16_checked(0u, empty_half) != MemoryAccessResult::OutOfBounds ||
+        empty_half != 0x1234u ||
+        empty_memory.write16_checked(0u, 0xabcd) != MemoryAccessResult::OutOfBounds)
+        X360_TEST_FAIL();
+    if (empty_memory.read32_checked(0u, empty_word) != MemoryAccessResult::OutOfBounds ||
+        empty_word != 0x12345678u ||
+        empty_memory.write32_checked(0u, 0xabcdef01u) != MemoryAccessResult::OutOfBounds)
+        X360_TEST_FAIL();
+    if (empty_memory.read64_checked(0u, empty_double) != MemoryAccessResult::OutOfBounds ||
+        empty_double != 0x123456789abcdef0ull ||
+        empty_memory.write64_checked(0u, 0xabcdef0123456789ull) != MemoryAccessResult::OutOfBounds)
+        X360_TEST_FAIL();
+    GuestMemory short_memory(7u);
+    if (short_memory.write64_checked(0u, 0xabcdef0123456789ull) != MemoryAccessResult::OutOfBounds ||
+        short_memory.write32_checked(4u, 0x12345678u) != MemoryAccessResult::OutOfBounds ||
+        short_memory.write16_checked(6u, 0xabcd) != MemoryAccessResult::OutOfBounds)
+        X360_TEST_FAIL();
     PpcCpu cpu;
     // Detailed step results keep invalid instructions separate from memory faults.
     if (cpu.step_detailed(0u) != StepResult::InvalidInstruction) X360_TEST_FAIL();
