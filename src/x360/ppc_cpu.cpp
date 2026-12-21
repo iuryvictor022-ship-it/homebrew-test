@@ -308,6 +308,40 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             pc = next_pc;
             return StepResult::Executed;
         }
+        // Indexed doubleword loads (ldx/ldux).
+        if (xo == 21u || xo == 53u) {
+            const bool update = xo == 53u;
+            if (update && (ra == 0u || rt_rs == ra)) return StepResult::InvalidForm;
+            const std::uint64_t base_address = ra == 0u ? 0u : gpr[ra];
+            if (base_address > UINT64_MAX - gpr[rb]) return StepResult::MemoryOutOfBounds;
+            const std::uint64_t effective = base_address + gpr[rb];
+            if (effective > UINT32_MAX) return StepResult::MemoryOutOfBounds;
+            std::uint64_t value = 0u;
+            const auto access = memory.read64_checked(static_cast<std::uint32_t>(effective), value);
+            if (access != MemoryAccessResult::Success)
+                return access == MemoryAccessResult::Misaligned
+                    ? StepResult::MemoryMisaligned : StepResult::MemoryOutOfBounds;
+            gpr[rt_rs] = value;
+            if (update) gpr[ra] = effective;
+            pc = next_pc;
+            return StepResult::Executed;
+        }
+        // Indexed doubleword stores (stdx/stdux).
+        if (xo == 149u || xo == 181u) {
+            const bool update = xo == 181u;
+            if (update && (ra == 0u || rt_rs == ra)) return StepResult::InvalidForm;
+            const std::uint64_t base_address = ra == 0u ? 0u : gpr[ra];
+            if (base_address > UINT64_MAX - gpr[rb]) return StepResult::MemoryOutOfBounds;
+            const std::uint64_t effective = base_address + gpr[rb];
+            if (effective > UINT32_MAX) return StepResult::MemoryOutOfBounds;
+            const auto access = memory.write64_checked(static_cast<std::uint32_t>(effective), gpr[rt_rs]);
+            if (access != MemoryAccessResult::Success)
+                return access == MemoryAccessResult::Misaligned
+                    ? StepResult::MemoryMisaligned : StepResult::MemoryOutOfBounds;
+            if (update) gpr[ra] = effective;
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         // isel uses a five-bit XO plus a CR-bit selector in bits 6-10.
         if (((instruction >> 1u) & 0x1fu) == 15u) {
             if ((instruction & 1u) != 0u) return StepResult::InvalidForm;
