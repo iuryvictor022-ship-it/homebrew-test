@@ -29,6 +29,28 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(xform(10, 15, 11, 444)) || cpu.gpr[15] != 23u) return false;
     if (!cpu.step(xform(10, 16, 11, 316)) || cpu.gpr[16] != 20u) return false;
 
+    // Compare updates CR0; bc can consume its LT bit without touching CTR.
+    cpu.gpr[17] = 5u;
+    const std::uint32_t cmpi_lt = (11u << 26u) | (17u << 16u) | 7u;
+    if (!cpu.step(cmpi_lt) || (cpu.cr >> 28u) != 8u) return false;
+    const auto conditional_pc = cpu.pc;
+    const std::uint32_t bc_if_lt = (16u << 26u) | (18u << 21u) | 8u;
+    if (!cpu.step(bc_if_lt) || cpu.pc != conditional_pc + 8u) return false;
+
+    // andi. writes CR0 EQ; a branch-on-false condition skips when EQ is set.
+    cpu.gpr[18] = 0u;
+    if (!cpu.step((28u << 26u) | (18u << 21u) | (19u << 16u) | 0xffffu) ||
+        (cpu.cr >> 28u) != 2u) return false;
+    const auto eq_pc = cpu.pc;
+    const std::uint32_t bc_if_not_lt = (16u << 26u) | (16u << 21u) | 8u;
+    if (!cpu.step(bc_if_not_lt) || cpu.pc != eq_pc + 8u) return false;
+
+    // CTR-decrement branch: with CTR=2, bdnz-style BO=16 branches once.
+    cpu.ctr = 2u;
+    const auto ctr_pc = cpu.pc;
+    const std::uint32_t bc_ctr_nonzero = (16u << 26u) | (16u << 21u) | 8u;
+    if (!cpu.step(bc_ctr_nonzero) || cpu.ctr != 1u || cpu.pc != ctr_pc + 8u) return false;
+
     const std::array<std::uint8_t, 4> bytes{{0x38, 0x60, 0x00, 0x2a}};
     if (PpcCpu::decode_big_endian(bytes) != ((14u << 26u) | (3u << 21u) | 42u)) return false;
     const auto before = cpu.pc;
