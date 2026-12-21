@@ -93,6 +93,28 @@ bool PpcCpu::step(std::uint32_t instruction) {
     const std::uint64_t base = ra == 0 ? 0 : gpr[ra];
     const std::uint64_t next_pc = pc + 4u;
 
+    if (opcode == 19u) { // selected XL-form branch instructions
+        const unsigned xo = (instruction >> 1u) & 0x3ffu;
+        if (xo != 16u) return false; // bclr only; bcctr not implemented
+        const unsigned bo = (instruction >> 21u) & 31u;
+        const unsigned bi = (instruction >> 16u) & 31u;
+        bool ctr_ok = true;
+        if ((bo & 0x10u) == 0u) {
+            --ctr;
+            const bool ctr_nonzero = ctr != 0u;
+            ctr_ok = ctr_nonzero != ((bo & 0x08u) != 0u);
+        }
+        bool condition_ok = true;
+        if ((bo & 0x04u) == 0u) {
+            const bool cr_bit = ((cr >> (31u - bi)) & 1u) != 0u;
+            condition_ok = cr_bit == ((bo & 0x02u) != 0u);
+        }
+        const std::uint64_t target = lr & ~std::uint64_t{3};
+        if ((instruction & 1u) != 0u) lr = next_pc;
+        pc = (ctr_ok && condition_ok) ? target : next_pc;
+        return true;
+    }
+
     if (opcode == 31u) { // selected X-form integer operations and compares
         const unsigned xo = (instruction >> 1u) & 0x3ffu;
         if (xo == 0u || xo == 32u) { // cmp / cmpl
