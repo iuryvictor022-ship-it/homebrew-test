@@ -137,6 +137,34 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
 
     if (opcode == 19u) { // selected XL-form condition-register and branch instructions
         const unsigned xo = (instruction >> 1u) & 0x3ffu;
+        if (xo == 33u || xo == 129u || xo == 193u || xo == 225u ||
+            xo == 257u || xo == 289u || xo == 417u || xo == 449u) {
+            // CR logical instructions: crnor, crandc, crxor, crnand,
+            // crand, creqv, crorc and cror.
+            if ((instruction & 1u) != 0u) return StepResult::InvalidForm;
+            const unsigned bt = (instruction >> 21u) & 31u;
+            const unsigned ba = (instruction >> 16u) & 31u;
+            const unsigned bb = (instruction >> 11u) & 31u;
+            const std::uint32_t bt_mask = std::uint32_t{1} << (31u - bt);
+            const bool a = ((cr >> (31u - ba)) & 1u) != 0u;
+            const bool b = ((cr >> (31u - bb)) & 1u) != 0u;
+            bool value = false;
+            switch (xo) {
+            case 33u: value = !(a || b); break;       // crnor
+            case 129u: value = a && !b; break;        // crandc
+            case 193u: value = a != b; break;         // crxor
+            case 225u: value = !(a && b); break;      // crnand
+            case 257u: value = a && b; break;         // crand
+            case 289u: value = a == b; break;         // creqv
+            case 417u: value = a || !b; break;        // crorc
+            case 449u: value = a || b; break;         // cror
+            default: return StepResult::InvalidInstruction;
+            }
+            if (value) cr |= bt_mask;
+            else cr &= ~bt_mask;
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         if (xo == 0u) { // mcrf: copy one CR field to another
             if ((instruction & 0x0003f801u) != 0u)
                 return StepResult::InvalidForm;
