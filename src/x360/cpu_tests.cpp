@@ -1131,6 +1131,9 @@ bool run_cpu_smoke_tests() {
     indexed_cpu.gpr[4] = 0u; indexed_cpu.gpr[16] = 0xa1b2c3d4u;
     if (indexed_cpu.step_detailed(make_indexed(16u, 3u, 4u, 918u)) != StepResult::Executed)
         X360_TEST_FAIL();
+    std::uint16_t reverse_half = 0u;
+    std::uint32_t reverse_word = 0u;
+    std::uint64_t reverse_double = 0u;
     if (!indexed_cpu.memory.read16(0x190u, reverse_half) || reverse_half != 0xd4c3u)
         X360_TEST_FAIL();
     indexed_cpu.gpr[4] = 4u;
