@@ -186,6 +186,27 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             pc = next_pc;
             return StepResult::Executed;
         }
+        if (xo == 19u) { // mfcr: move condition register to GPR
+            if ((instruction & 0x001ff800u) != 0u)
+                return StepResult::InvalidForm;
+            gpr[rt_rs] = cr;
+            pc = next_pc;
+            return StepResult::Executed;
+        }
+        if (xo == 144u) { // mtcrf: move selected GPR nibbles into CR fields
+            if ((instruction & 0x00100001u) != 0u)
+                return StepResult::InvalidForm; // W and Rc are not implemented
+            const unsigned field_mask = (instruction >> 12u) & 0xffu;
+            const std::uint32_t source = static_cast<std::uint32_t>(gpr[rt_rs]);
+            for (unsigned field = 0u; field < 8u; ++field) {
+                if ((field_mask & (1u << (7u - field))) == 0u) continue;
+                const unsigned shift = 28u - field * 4u;
+                const std::uint32_t mask = 0xfu << shift;
+                cr = (cr & ~mask) | (source & mask);
+            }
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         if (xo == 339u || xo == 467u) { // mfspr / mtspr for XER, LR, CTR
             if ((instruction & 1u) != 0u) return StepResult::InvalidForm;
             const unsigned spr = (((instruction >> 11u) & 31u) << 5u) |
