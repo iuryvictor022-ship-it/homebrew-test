@@ -105,7 +105,7 @@ bool GuestMemory::write32(std::uint32_t address, std::uint32_t value) {
     return write32_checked(address, value) == MemoryAccessResult::Success;
 }
 
-bool PpcCpu::step(std::uint32_t instruction) {
+StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
     const std::uint32_t opcode = instruction >> 26u;
     const unsigned rt_rs = (instruction >> 21u) & 31u;
     const unsigned ra = (instruction >> 16u) & 31u;
@@ -115,10 +115,10 @@ bool PpcCpu::step(std::uint32_t instruction) {
 
     if (opcode == 19u) { // selected XL-form branch instructions
         const unsigned xo = (instruction >> 1u) & 0x3ffu;
-        if (xo != 16u && xo != 528u) return false; // bclr / bcctr subset
+        if (xo != 16u && xo != 528u) return StepResult::InvalidInstruction; // bclr / bcctr subset
         const unsigned bo = (instruction >> 21u) & 31u;
         // bcctr cannot decrement/test CTR because CTR supplies the target.
-        if (xo == 528u && (bo & 0x10u) == 0u) return false;
+        if (xo == 528u && (bo & 0x10u) == 0u) return StepResult::InvalidForm;
         const unsigned bi = (instruction >> 16u) & 31u;
         bool ctr_ok = true;
         if ((bo & 0x10u) == 0u) {
@@ -134,7 +134,7 @@ bool PpcCpu::step(std::uint32_t instruction) {
         const std::uint64_t target = (xo == 16u ? lr : ctr) & ~std::uint64_t{3};
         if ((instruction & 1u) != 0u) lr = next_pc;
         pc = (ctr_ok && condition_ok) ? target : next_pc;
-        return true;
+        return StepResult::Executed;
     }
 
     if (opcode == 31u) { // selected X-form integer operations and compares
@@ -151,13 +151,13 @@ bool PpcCpu::step(std::uint32_t instruction) {
                     : static_cast<std::int32_t>(gpr[(instruction >> 11u) & 31u] & 0xffffffffu);
                 set_cr_field(cr, field, lhs < rhs, lhs > rhs, lhs == rhs);
             } else {
-                if (is_64) return false; // 64-bit logical compare is not implemented here
+                if (is_64) return StepResult::InvalidForm; // 64-bit logical compare is not implemented here
                 const std::uint32_t lhs = static_cast<std::uint32_t>(gpr[ra]);
                 const std::uint32_t rhs = static_cast<std::uint32_t>(gpr[(instruction >> 11u) & 31u]);
                 set_cr_field(cr, field, lhs < rhs, lhs > rhs, lhs == rhs);
             }
             pc = next_pc;
-            return true;
+            return StepResult::Executed;
         }
         const unsigned rb = (instruction >> 11u) & 31u;
         const bool record = (instruction & 1u) != 0u;
@@ -168,22 +168,22 @@ bool PpcCpu::step(std::uint32_t instruction) {
         case 28:  result = gpr[rt_rs] & gpr[rb]; break; // and
         case 444: result = gpr[rt_rs] | gpr[rb]; break; // or
         case 316: result = gpr[rt_rs] ^ gpr[rb]; break; // xor
-        default: return false;
+        default: return StepResult::InvalidInstruction;
         }
         gpr[ra] = result;
         if (record) set_cr0_from_signed(cr, result);
         pc = next_pc;
-        return true;
+        return StepResult::Executed;
     }
 
     switch (opcode) {
     case 10: { // cmpli (unsigned immediate compare)
         const unsigned field = (instruction >> 23u) & 7u;
-        if ((instruction & (1u << 21u)) != 0u) return false; // 64-bit form not implemented
+        if ((instruction & (1u << 21u)) != 0u) return StepResult::InvalidForm; // 64-bit form not implemented
         const std::uint32_t lhs = static_cast<std::uint32_t>(gpr[ra]);
         const std::uint32_t rhs = immediate;
         set_cr_field(cr, field, lhs < rhs, lhs > rhs, lhs == rhs);
-        pc = next_pc; return true;
+        pc = next_pc; return StepResult::Executed;
     }
     case 11: { // cmpi (signed immediate compare)
         const unsigned field = (instruction >> 23u) & 7u;
@@ -193,14 +193,14 @@ bool PpcCpu::step(std::uint32_t instruction) {
             : static_cast<std::int32_t>(gpr[ra] & 0xffffffffu);
         const std::int64_t rhs = static_cast<std::int16_t>(immediate);
         set_cr_field(cr, field, lhs < rhs, lhs > rhs, lhs == rhs);
-        pc = next_pc; return true;
+        pc = next_pc; return StepResult::Executed;
     }
     case 14: // addi
         gpr[rt_rs] = base + static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int16_t>(immediate)));
-        pc = next_pc; return true;
+        pc = next_pc; return StepResult::Executed;
     case 15: // addis
         gpr[rt_rs] = base + static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int16_t>(immediate)) * 65536);
-        pc = next_pc; return true;
+        pc = next_pc; return StepResult::Executed;
     case 16: { // bc: conditional branch using CR and CTR tests
         const unsigned bo = (instruction >> 21u) & 31u;
         const unsigned bi = (instruction >> 16u) & 31u;
@@ -227,73 +227,80 @@ bool PpcCpu::step(std::uint32_t instruction) {
         } else {
             pc = next_pc;
         }
-        return true;
+        return StepResult::Executed;
     }
     case 24: // ori
-        gpr[ra] = gpr[rt_rs] | immediate; pc = next_pc; return true;
+        gpr[ra] = gpr[rt_rs] | immediate; pc = next_pc; return StepResult::Executed;
     case 25: // oris
-        gpr[ra] = gpr[rt_rs] | (static_cast<std::uint64_t>(immediate) << 16u); pc = next_pc; return true;
+        gpr[ra] = gpr[rt_rs] | (static_cast<std::uint64_t>(immediate) << 16u); pc = next_pc; return StepResult::Executed;
     case 26: // xori
-        gpr[ra] = gpr[rt_rs] ^ immediate; pc = next_pc; return true;
+        gpr[ra] = gpr[rt_rs] ^ immediate; pc = next_pc; return StepResult::Executed;
     case 28: // andi.
         gpr[ra] = gpr[rt_rs] & immediate;
         set_cr0_from_unsigned(cr, gpr[ra]);
-        pc = next_pc; return true;
+        pc = next_pc; return StepResult::Executed;
     case 40: { // lhz
         std::uint16_t value = 0;
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
-        if (!memory.read16(address, value)) return false;
-        gpr[rt_rs] = value; pc = next_pc; return true;
+        if (memory.read16_checked(address, value) == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+        if (memory.read16_checked(address, value) == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
+        gpr[rt_rs] = value; pc = next_pc; return StepResult::Executed;
     }
     case 42: { // lha
         std::uint16_t value = 0;
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
-        if (!memory.read16(address, value)) return false;
+        if (!memory.read16(address, value)) return StepResult::InvalidInstruction;
         gpr[rt_rs] = static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int16_t>(value)));
-        pc = next_pc; return true;
+        pc = next_pc; return StepResult::Executed;
     }
     case 44: { // sth
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
-        if (!memory.write16(address, static_cast<std::uint16_t>(gpr[rt_rs]))) return false;
-        pc = next_pc; return true;
+        const auto access = memory.write16_checked(address, static_cast<std::uint16_t>(gpr[rt_rs]));
+        if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+        if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
+        pc = next_pc; return StepResult::Executed;
     }
     case 33: { // lwzu (update-form word load)
-        if (ra == 0u || ra == rt_rs) return false;
+        if (ra == 0u || ra == rt_rs) return StepResult::InvalidForm;
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
         std::uint32_t value = 0;
-        if (!memory.read32(address, value)) return false;
+        const auto access = memory.read32_checked(address, value);
+        if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+        if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
         gpr[rt_rs] = value;
         gpr[ra] = address;
-        pc = next_pc; return true;
+        pc = next_pc; return StepResult::Executed;
     }
     case 37: { // stwu (update-form word store)
-        if (ra == 0u) return false;
+        if (ra == 0u) return StepResult::InvalidForm;
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
-        if (!memory.write32(address, static_cast<std::uint32_t>(gpr[rt_rs]))) return false;
+        const auto access = memory.write32_checked(address, static_cast<std::uint32_t>(gpr[rt_rs]));
+        if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+        if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
         gpr[ra] = address;
-        pc = next_pc; return true;
+        pc = next_pc; return StepResult::Executed;
     }
     case 32: { // lwz
         std::uint32_t value = 0;
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
-        if (!memory.read32(address, value)) return false;
-        gpr[rt_rs] = value; pc = next_pc; return true;
+        if (!memory.read32(address, value)) return StepResult::InvalidInstruction;
+        gpr[rt_rs] = value; pc = next_pc; return StepResult::Executed;
     }
     case 34: { // lbz
         std::uint8_t value = 0;
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
-        if (!memory.read8(address, value)) return false;
-        gpr[rt_rs] = value; pc = next_pc; return true;
+        if (!memory.read8(address, value)) return StepResult::MemoryOutOfBounds;
+        gpr[rt_rs] = value; pc = next_pc; return StepResult::Executed;
     }
     case 36: { // stw
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
-        if (!memory.write32(address, static_cast<std::uint32_t>(gpr[rt_rs]))) return false;
-        pc = next_pc; return true;
+        if (!memory.write32(address, static_cast<std::uint32_t>(gpr[rt_rs]))) return StepResult::InvalidInstruction;
+        pc = next_pc; return StepResult::Executed;
     }
     case 38: { // stb
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
-        if (!memory.write8(address, static_cast<std::uint8_t>(gpr[rt_rs]))) return false;
-        pc = next_pc; return true;
+        if (!memory.write8(address, static_cast<std::uint8_t>(gpr[rt_rs]))) return StepResult::MemoryOutOfBounds;
+        pc = next_pc; return StepResult::Executed;
     }
     case 18: { // b; LK updates LR
         const std::uint32_t displacement = instruction & 0x03fffffcu;
@@ -302,10 +309,14 @@ bool PpcCpu::step(std::uint32_t instruction) {
         if ((instruction & 1u) != 0u) lr = next_pc;
         pc = absolute ? static_cast<std::uint64_t>(signed_displacement)
                       : static_cast<std::uint64_t>(static_cast<std::int64_t>(pc) + signed_displacement);
-        return true;
+        return StepResult::Executed;
     }
-    default: return false;
+    default: return StepResult::InvalidInstruction;
     }
+}
+
+bool PpcCpu::step(std::uint32_t instruction) {
+    return step_detailed(instruction) == StepResult::Executed;
 }
 
 std::uint32_t PpcCpu::decode_big_endian(const std::array<std::uint8_t, 4>& b) {
