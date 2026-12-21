@@ -39,6 +39,7 @@ public:
     std::uint64_t lr = 0;
     std::uint64_t ctr = 0;
     std::uint32_t cr = 0;
+    std::uint32_t xer = 0; // SO, OV and CA occupy bits 31, 30 and 29.
     GuestMemory memory{};
 
     StepResult step_detailed(std::uint32_t instruction);
