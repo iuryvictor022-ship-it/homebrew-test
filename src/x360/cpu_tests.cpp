@@ -429,9 +429,9 @@ bool run_cpu_smoke_tests() {
         cpu.gpr[3] != 0x000fffffu || cpu.gpr[4] != 0x55u || cpu.pc != byte_update_pc) X360_TEST_FAIL();
     if (cpu.step_detailed((35u << 26u) | (3u << 21u) | (3u << 16u)) !=
             StepResult::InvalidForm ||
-        cpu.gpr[3] != 0x140u || cpu.pc != byte_update_pc) X360_TEST_FAIL();
+        cpu.gpr[3] != 0x000fffffu || cpu.pc != byte_update_pc) X360_TEST_FAIL();
     if (cpu.step_detailed((39u << 26u) | (5u << 21u) | 1u) !=
-            StepResult::InvalidForm || cpu.gpr[3] != 0x140u ||
+            StepResult::InvalidForm || cpu.gpr[3] != 0x000fffffu ||
         cpu.pc != byte_update_pc) X360_TEST_FAIL();
     cpu.gpr[5] = 0x77u;
     if (cpu.step_detailed((39u << 26u) | (5u << 21u) | (3u << 16u) | 1u) !=
