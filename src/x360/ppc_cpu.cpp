@@ -9,28 +9,32 @@ std::int64_t sign_extend(std::uint32_t value, unsigned bits) {
     return static_cast<std::int64_t>(value);
 }
 
-std::uint32_t cr_field(unsigned field, bool less, bool greater, bool equal) {
+constexpr std::uint32_t XER_SO = 0x80000000u;
+constexpr std::uint32_t XER_OV = 0x40000000u;
+
+std::uint32_t cr_field(unsigned field, bool less, bool greater, bool equal, bool so) {
     const unsigned shift = 28u - field * 4u;
     const std::uint32_t nibble = (less ? 8u : 0u) |
                                  (greater ? 4u : 0u) |
-                                 (equal ? 2u : 0u);
+                                 (equal ? 2u : 0u) |
+                                 (so ? 1u : 0u);
     return nibble << shift;
 }
 
 void set_cr_field(std::uint32_t& cr, unsigned field,
-                  bool less, bool greater, bool equal) {
+                  bool less, bool greater, bool equal, bool so = false) {
     if (field > 7u) return;
     const unsigned shift = 28u - field * 4u;
-    cr = (cr & ~(0xfu << shift)) | cr_field(field, less, greater, equal);
+    cr = (cr & ~(0xfu << shift)) | cr_field(field, less, greater, equal, so);
 }
 
-void set_cr0_from_signed(std::uint32_t& cr, std::uint64_t value) {
+void set_cr0_from_signed(std::uint32_t& cr, std::uint64_t value, bool so) {
     const auto signed_value = static_cast<std::int64_t>(value);
-    set_cr_field(cr, 0u, signed_value < 0, signed_value > 0, signed_value == 0);
+    set_cr_field(cr, 0u, signed_value < 0, signed_value > 0, signed_value == 0, so);
 }
 
-void set_cr0_from_unsigned(std::uint32_t& cr, std::uint64_t value) {
-    set_cr_field(cr, 0u, false, value != 0, value == 0);
+void set_cr0_from_unsigned(std::uint32_t& cr, std::uint64_t value, bool so) {
+    set_cr_field(cr, 0u, false, value != 0, value == 0, so);
 }
 }
 
@@ -149,7 +153,7 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
                 const std::int64_t rhs = is_64
                     ? static_cast<std::int64_t>(gpr[(instruction >> 11u) & 31u])
                     : static_cast<std::int32_t>(gpr[(instruction >> 11u) & 31u] & 0xffffffffu);
-                set_cr_field(cr, field, lhs < rhs, lhs > rhs, lhs == rhs);
+                set_cr_field(cr, field, lhs < rhs, lhs > rhs, lhs == rhs, (xer & XER_SO) != 0u);
             } else {
                 const std::uint64_t lhs = is_64 ? gpr[ra]
                     : static_cast<std::uint32_t>(gpr[ra]);
@@ -166,13 +170,29 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         switch (xo) {
         case 40:  result = gpr[rb] - gpr[rt_rs]; break; // subf
         case 266: result = gpr[rt_rs] + gpr[rb]; break; // add
+        case 552: { // subfo: subtract with overflow recording
+            const std::uint64_t lhs = gpr[rt_rs], rhs = gpr[rb];
+            result = rhs - lhs;
+            const bool overflow = (((rhs ^ lhs) & (rhs ^ result)) >> 63u) != 0u;
+            xer = (xer & ~XER_OV) | (overflow ? XER_OV : 0u);
+            if (overflow) xer |= XER_SO;
+            break;
+        }
+        case 778: { // addo: add with overflow recording
+            const std::uint64_t lhs = gpr[rt_rs], rhs = gpr[rb];
+            result = lhs + rhs;
+            const bool overflow = ((~(lhs ^ rhs) & (lhs ^ result)) >> 63u) != 0u;
+            xer = (xer & ~XER_OV) | (overflow ? XER_OV : 0u);
+            if (overflow) xer |= XER_SO;
+            break;
+        }
         case 28:  result = gpr[rt_rs] & gpr[rb]; break; // and
         case 444: result = gpr[rt_rs] | gpr[rb]; break; // or
         case 316: result = gpr[rt_rs] ^ gpr[rb]; break; // xor
         default: return StepResult::InvalidInstruction;
         }
         gpr[ra] = result;
-        if (record) set_cr0_from_signed(cr, result);
+        if (record) set_cr0_from_signed(cr, result, (xer & XER_SO) != 0u);
         pc = next_pc;
         return StepResult::Executed;
     }
@@ -239,7 +259,7 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         gpr[ra] = gpr[rt_rs] ^ immediate; pc = next_pc; return StepResult::Executed;
     case 28: // andi.
         gpr[ra] = gpr[rt_rs] & immediate;
-        set_cr0_from_unsigned(cr, gpr[ra]);
+        set_cr0_from_unsigned(cr, gpr[ra], (xer & XER_SO) != 0u);
         pc = next_pc; return StepResult::Executed;
     case 40: { // lhz
         std::uint16_t value = 0;
