@@ -171,6 +171,16 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(shift_xform(10, 17, 4u, 824)) ||
         cpu.gpr[17] != 0xfffffffff8000000ull || (cpu.xer & 0x20000000u) == 0u) return false;
 
+    // Doubleword shifts use the low six bits; a set high shift bit produces zero.
+    cpu.gpr[10] = 0x0123456789abcdefull; cpu.gpr[11] = 4u;
+    if (!cpu.step(shift_xform(10, 18, 11, 27)) ||
+        cpu.gpr[18] != 0x123456789abcdef0ull) return false; // sld
+    if (!cpu.step(shift_xform(10, 19, 11, 539)) ||
+        cpu.gpr[19] != 0x00123456789abcdeull) return false; // srd
+    cpu.gpr[11] = 32u;
+    if (!cpu.step(shift_xform(10, 20, 11, 27)) || cpu.gpr[20] != 0u) return false;
+    if (!cpu.step(shift_xform(10, 21, 11, 539)) || cpu.gpr[21] != 0u) return false;
+
     // Clear sticky SO before tests that assert compare/record CR nibbles without SO.
     cpu.xer = 0u;
 
