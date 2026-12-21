@@ -75,6 +75,20 @@ bool GuestMemory::read32(std::uint32_t address, std::uint32_t& value) const {
     return read32_checked(address, value) == MemoryAccessResult::Success;
 }
 
+MemoryAccessResult GuestMemory::read64_checked(std::uint32_t address, std::uint64_t& value) const {
+    if ((address & 7u) != 0u) return MemoryAccessResult::Misaligned;
+    if (address > bytes_.size() || bytes_.size() - address < 8u)
+        return MemoryAccessResult::OutOfBounds;
+    value = 0u;
+    for (unsigned i = 0u; i < 8u; ++i)
+        value = (value << 8u) | bytes_[address + i];
+    return MemoryAccessResult::Success;
+}
+
+bool GuestMemory::read64(std::uint32_t address, std::uint64_t& value) const {
+    return read64_checked(address, value) == MemoryAccessResult::Success;
+}
+
 bool GuestMemory::write8(std::uint32_t address, std::uint8_t value) {
     if (address >= bytes_.size()) return false;
     bytes_[address] = value;
@@ -107,6 +121,19 @@ MemoryAccessResult GuestMemory::write32_checked(std::uint32_t address, std::uint
 
 bool GuestMemory::write32(std::uint32_t address, std::uint32_t value) {
     return write32_checked(address, value) == MemoryAccessResult::Success;
+}
+
+MemoryAccessResult GuestMemory::write64_checked(std::uint32_t address, std::uint64_t value) {
+    if ((address & 7u) != 0u) return MemoryAccessResult::Misaligned;
+    if (address > bytes_.size() || bytes_.size() - address < 8u)
+        return MemoryAccessResult::OutOfBounds;
+    for (unsigned i = 0u; i < 8u; ++i)
+        bytes_[address + i] = static_cast<std::uint8_t>(value >> (56u - i * 8u));
+    return MemoryAccessResult::Success;
+}
+
+bool GuestMemory::write64(std::uint32_t address, std::uint64_t value) {
+    return write64_checked(address, value) == MemoryAccessResult::Success;
 }
 
 StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
@@ -810,6 +837,36 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         gpr[ra] = gpr[rt_rs] & immediate;
         set_cr0_from_unsigned(cr, gpr[ra], (xer & XER_SO) != 0u);
         pc = next_pc; return StepResult::Executed;
+    case 58: { // ld / ldu DS-form; lwa is intentionally unsupported
+        const unsigned ds_xo = instruction & 3u;
+        if (ds_xo > 1u) return StepResult::InvalidForm;
+        if (ds_xo == 1u && (ra == 0u || ra == rt_rs)) return StepResult::InvalidForm;
+        std::uint32_t address = 0;
+        const auto displacement = static_cast<std::int16_t>(instruction & 0xfffcu);
+        if (!resolve_guest_address(base, displacement, address))
+            return StepResult::MemoryOutOfBounds;
+        std::uint64_t value = 0;
+        const auto access = memory.read64_checked(address, value);
+        if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+        if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
+        gpr[rt_rs] = value;
+        if (ds_xo == 1u) gpr[ra] = address;
+        pc = next_pc; return StepResult::Executed;
+    }
+    case 62: { // std / stdu DS-form
+        const unsigned ds_xo = instruction & 3u;
+        if (ds_xo > 1u) return StepResult::InvalidForm;
+        if (ds_xo == 1u && ra == 0u) return StepResult::InvalidForm;
+        std::uint32_t address = 0;
+        const auto displacement = static_cast<std::int16_t>(instruction & 0xfffcu);
+        if (!resolve_guest_address(base, displacement, address))
+            return StepResult::MemoryOutOfBounds;
+        const auto access = memory.write64_checked(address, gpr[rt_rs]);
+        if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+        if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
+        if (ds_xo == 1u) gpr[ra] = address;
+        pc = next_pc; return StepResult::Executed;
+    }
     case 40: { // lhz
         std::uint16_t value = 0;
         std::uint32_t address = 0;
