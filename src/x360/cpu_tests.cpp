@@ -1206,7 +1206,7 @@ bool run_cpu_smoke_tests() {
         }
     }
     const auto cr_logic_fault_pc = cpu.pc;
-    if (cpu.step_detailed(make_cr_logic(cr_bt, cr_ba, cr_bb, 257u) | 1u) !=
+    if (cpu.step_detailed(make_cr_logic(257u, cr_bt, cr_ba, cr_bb) | 1u) !=
             StepResult::InvalidForm || cpu.pc != cr_logic_fault_pc)
         X360_TEST_FAIL();
 
