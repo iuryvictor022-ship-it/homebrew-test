@@ -211,6 +211,46 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         case 28:  result = gpr[rt_rs] & gpr[rb]; break; // and
         case 444: result = gpr[rt_rs] | gpr[rb]; break; // or
         case 316: result = gpr[rt_rs] ^ gpr[rb]; break; // xor
+        case 24: { // slw
+            const unsigned amount = static_cast<unsigned>(gpr[rb] & 0x3fu);
+            const std::uint32_t word = static_cast<std::uint32_t>(gpr[rt_rs]);
+            result = amount >= 32u ? 0u : static_cast<std::uint32_t>(word << amount);
+            break;
+        }
+        case 536: { // srw
+            const unsigned amount = static_cast<unsigned>(gpr[rb] & 0x3fu);
+            const std::uint32_t word = static_cast<std::uint32_t>(gpr[rt_rs]);
+            result = amount >= 32u ? 0u : (word >> amount);
+            break;
+        }
+        case 792: { // sraw
+            const unsigned amount = static_cast<unsigned>(gpr[rb] & 0x3fu);
+            const std::uint32_t word = static_cast<std::uint32_t>(gpr[rt_rs]);
+            const std::int32_t signed_word = static_cast<std::int32_t>(word);
+            const bool negative = signed_word < 0;
+            const std::uint32_t shifted = amount >= 32u
+                ? (negative ? 0xffffffffu : 0u)
+                : static_cast<std::uint32_t>(signed_word >> amount);
+            result = static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int32_t>(shifted)));
+            const bool discarded_one = negative && amount != 0u &&
+                (amount >= 32u ? word != 0xffffffffu :
+                 (word & ((std::uint32_t{1} << amount) - 1u)) != 0u);
+            xer = (xer & ~0x20000000u) | (discarded_one ? 0x20000000u : 0u);
+            break;
+        }
+        case 824: { // srawi: SH is encoded in the RB field
+            const unsigned amount = rb;
+            const std::uint32_t word = static_cast<std::uint32_t>(gpr[rt_rs]);
+            const std::int32_t signed_word = static_cast<std::int32_t>(word);
+            const bool negative = signed_word < 0;
+            const std::uint32_t shifted = amount == 0u ? word :
+                static_cast<std::uint32_t>(signed_word >> amount);
+            result = static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int32_t>(shifted)));
+            const bool discarded_one = negative && amount != 0u &&
+                (word & ((std::uint32_t{1} << amount) - 1u)) != 0u;
+            xer = (xer & ~0x20000000u) | (discarded_one ? 0x20000000u : 0u);
+            break;
+        }
         default: return StepResult::InvalidInstruction;
         }
         gpr[ra] = result;
