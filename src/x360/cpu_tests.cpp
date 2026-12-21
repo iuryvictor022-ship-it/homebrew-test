@@ -324,7 +324,7 @@ bool run_cpu_smoke_tests() {
     cpu.xer = 0u; cpu.gpr[10] = 5u; cpu.gpr[11] = 3u;
     if (!cpu.step(xform(12, 10, 11, 136)) ||
         cpu.gpr[12] != 0xfffffffffffffffdull ||
-        (cpu.xer & 0x20000000u) == 0u) return false;
+        (cpu.xer & 0x20000000u) != 0u) return false;
 
     // subfc sets CA when RB >= RA and clears it when an unsigned borrow occurs.
     cpu.gpr[10] = 3u; cpu.gpr[11] = 5u;
