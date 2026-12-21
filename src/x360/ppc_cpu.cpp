@@ -837,20 +837,29 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         gpr[ra] = gpr[rt_rs] & immediate;
         set_cr0_from_unsigned(cr, gpr[ra], (xer & XER_SO) != 0u);
         pc = next_pc; return StepResult::Executed;
-    case 58: { // ld / ldu DS-form; lwa is intentionally unsupported
+    case 58: { // ld / ldu / lwa DS-form
         const unsigned ds_xo = instruction & 3u;
-        if (ds_xo > 1u) return StepResult::InvalidForm;
+        if (ds_xo == 3u) return StepResult::InvalidForm;
         if (ds_xo == 1u && (ra == 0u || ra == rt_rs)) return StepResult::InvalidForm;
         std::uint32_t address = 0;
         const auto displacement = static_cast<std::int16_t>(instruction & 0xfffcu);
         if (!resolve_guest_address(base, displacement, address))
             return StepResult::MemoryOutOfBounds;
-        std::uint64_t value = 0;
-        const auto access = memory.read64_checked(address, value);
-        if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
-        if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
-        gpr[rt_rs] = value;
-        if (ds_xo == 1u) gpr[ra] = address;
+        if (ds_xo == 2u) {
+            std::uint32_t word = 0;
+            const auto access = memory.read32_checked(address, word);
+            if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+            if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
+            gpr[rt_rs] = static_cast<std::uint64_t>(
+                static_cast<std::int64_t>(static_cast<std::int32_t>(word)));
+        } else {
+            std::uint64_t value = 0;
+            const auto access = memory.read64_checked(address, value);
+            if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+            if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
+            gpr[rt_rs] = value;
+            if (ds_xo == 1u) gpr[ra] = address;
+        }
         pc = next_pc; return StepResult::Executed;
     }
     case 62: { // std / stdu DS-form
