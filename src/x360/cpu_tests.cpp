@@ -492,7 +492,7 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[3] = 0x181u;
     if (cpu.step_detailed((46u << 26u) | (28u << 21u) | (3u << 16u)) !=
             StepResult::MemoryMisaligned || cpu.pc != multiple_fault_pc) X360_TEST_FAIL();
-    cpu.gpr[3] = 0xffff0u;
+    cpu.gpr[3] = 0xffff4u;
     cpu.gpr[28] = 0xabcdef01u;
     if (cpu.step_detailed((47u << 26u) | (28u << 21u) | (3u << 16u)) !=
             StepResult::MemoryOutOfBounds ||
