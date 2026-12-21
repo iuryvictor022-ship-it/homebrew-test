@@ -167,7 +167,7 @@ bool run_cpu_smoke_tests() {
         cpu.gpr[15] != 0xffffffffc0000000ull || (cpu.xer & 0x20000000u) == 0u) return false;
     cpu.gpr[11] = 32u;
     if (!cpu.step(shift_xform(10, 16, 11, 792)) || cpu.gpr[16] != 0xffffffffffffffffull) return false;
-    cpu.gpr[10] = 0x80000000u; cpu.xer = 0u;
+    cpu.gpr[10] = 0x8000000fu; cpu.xer = 0u;
     if (!cpu.step(shift_xform(10, 17, 4u, 824)) ||
         cpu.gpr[17] != 0xfffffffff8000000ull || (cpu.xer & 0x20000000u) == 0u) return false;
 
