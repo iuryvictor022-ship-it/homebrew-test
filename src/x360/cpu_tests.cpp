@@ -1131,18 +1131,18 @@ bool run_cpu_smoke_tests() {
     indexed_cpu.gpr[4] = 0u; indexed_cpu.gpr[16] = 0xa1b2c3d4u;
     if (indexed_cpu.step_detailed(make_indexed(16u, 3u, 4u, 918u)) != StepResult::Executed)
         X360_TEST_FAIL();
-    if (!indexed_cpu.memory.read16(0x190u, indexed_half) || indexed_half != 0xd4c3u)
+    if (!indexed_cpu.memory.read16(0x190u, reverse_half) || reverse_half != 0xd4c3u)
         X360_TEST_FAIL();
     indexed_cpu.gpr[4] = 4u;
     if (indexed_cpu.step_detailed(make_indexed(16u, 3u, 4u, 662u)) != StepResult::Executed)
         X360_TEST_FAIL();
-    if (!indexed_cpu.memory.read32(0x194u, indexed_word) || indexed_word != 0xd4c3b2a1u)
+    if (!indexed_cpu.memory.read32(0x194u, reverse_word) || reverse_word != 0xd4c3b2a1u)
         X360_TEST_FAIL();
     indexed_cpu.gpr[4] = 8u; indexed_cpu.gpr[16] = 0x1020304050607080ull;
     if (indexed_cpu.step_detailed(make_indexed(16u, 3u, 4u, 660u)) != StepResult::Executed)
         X360_TEST_FAIL();
-    if (!indexed_cpu.memory.read64(0x198u, indexed_double) ||
-        indexed_double != 0x8070605040302010ull) X360_TEST_FAIL();
+    if (!indexed_cpu.memory.read64(0x198u, reverse_double) ||
+        reverse_double != 0x8070605040302010ull) X360_TEST_FAIL();
     indexed_cpu.gpr[4] = 1u; indexed_cpu.pc = 0x70u;
     indexed_cpu.gpr[15] = 0xfeedfaceu;
     if (indexed_cpu.step_detailed(make_indexed(15u, 3u, 4u, 534u)) != StepResult::MemoryMisaligned ||
