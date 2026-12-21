@@ -40,10 +40,14 @@ void set_cr0_from_unsigned(std::uint32_t& cr, std::uint64_t value, bool so) {
 
 GuestMemory::GuestMemory(std::size_t size) : bytes_(size, 0) {}
 
-bool GuestMemory::read8(std::uint32_t address, std::uint8_t& value) const {
-    if (address >= bytes_.size()) return false;
+MemoryAccessResult GuestMemory::read8_checked(std::uint32_t address, std::uint8_t& value) const {
+    if (address >= bytes_.size()) return MemoryAccessResult::OutOfBounds;
     value = bytes_[address];
-    return true;
+    return MemoryAccessResult::Success;
+}
+
+bool GuestMemory::read8(std::uint32_t address, std::uint8_t& value) const {
+    return read8_checked(address, value) == MemoryAccessResult::Success;
 }
 
 MemoryAccessResult GuestMemory::read16_checked(std::uint32_t address, std::uint16_t& value) const {
@@ -89,10 +93,14 @@ bool GuestMemory::read64(std::uint32_t address, std::uint64_t& value) const {
     return read64_checked(address, value) == MemoryAccessResult::Success;
 }
 
-bool GuestMemory::write8(std::uint32_t address, std::uint8_t value) {
-    if (address >= bytes_.size()) return false;
+MemoryAccessResult GuestMemory::write8_checked(std::uint32_t address, std::uint8_t value) {
+    if (address >= bytes_.size()) return MemoryAccessResult::OutOfBounds;
     bytes_[address] = value;
-    return true;
+    return MemoryAccessResult::Success;
+}
+
+bool GuestMemory::write8(std::uint32_t address, std::uint8_t value) {
+    return write8_checked(address, value) == MemoryAccessResult::Success;
 }
 
 MemoryAccessResult GuestMemory::write16_checked(std::uint32_t address, std::uint16_t value) {
@@ -945,7 +953,7 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         std::uint32_t address = 0;
         if (!resolve_guest_address(base, static_cast<std::int16_t>(immediate), address))
             return StepResult::MemoryOutOfBounds;
-        if (!memory.read8(address, value)) return StepResult::MemoryOutOfBounds;
+        if (memory.read8_checked(address, value) != MemoryAccessResult::Success) return StepResult::MemoryOutOfBounds;
         gpr[rt_rs] = value; pc = next_pc; return StepResult::Executed;
     }
     case 36: { // stw
@@ -961,7 +969,7 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         std::uint32_t address = 0;
         if (!resolve_guest_address(base, static_cast<std::int16_t>(immediate), address))
             return StepResult::MemoryOutOfBounds;
-        if (!memory.write8(address, static_cast<std::uint8_t>(gpr[rt_rs]))) return StepResult::MemoryOutOfBounds;
+        if (memory.write8_checked(address, static_cast<std::uint8_t>(gpr[rt_rs])) != MemoryAccessResult::Success) return StepResult::MemoryOutOfBounds;
         pc = next_pc; return StepResult::Executed;
     }
     case 18: { // b; LK updates LR
