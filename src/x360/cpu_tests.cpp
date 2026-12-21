@@ -812,7 +812,7 @@ bool run_cpu_smoke_tests() {
     // bcctr uses CTR only as its target: it must not decrement it, and
     // its CR predicate still controls whether the target is selected.
     const std::uint32_t bcctr_cr_true =
-        (19u << 26u) | (18u << 21u) | (16u << 1u);
+        (19u << 26u) | (18u << 21u) | (528u << 1u);
     cpu.pc = 0x6200u; cpu.ctr = 0x7207u; cpu.cr = 0x80000000u;
     if (!cpu.step(bcctr_cr_true) || cpu.pc != 0x7204u || cpu.ctr != 0x7207u) X360_TEST_FAIL();
     cpu.pc = 0x6200u; cpu.ctr = 0x7207u; cpu.cr = 0u;
