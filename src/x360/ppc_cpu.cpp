@@ -504,6 +504,15 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         pc = next_pc;
         return StepResult::Executed;
     }
+    case 8: { // subfic: RT = sign-extended SI - RA; CA indicates no unsigned borrow
+        const std::uint64_t signed_immediate = static_cast<std::uint64_t>(
+            static_cast<std::int64_t>(static_cast<std::int16_t>(immediate)));
+        gpr[rt_rs] = signed_immediate - gpr[ra];
+        xer = (xer & ~0x20000000u) |
+              (signed_immediate >= gpr[ra] ? 0x20000000u : 0u);
+        pc = next_pc;
+        return StepResult::Executed;
+    }
     case 14: // addi
         gpr[rt_rs] = base + static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int16_t>(immediate)));
         pc = next_pc; return StepResult::Executed;
