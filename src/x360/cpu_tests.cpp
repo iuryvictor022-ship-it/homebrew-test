@@ -881,6 +881,22 @@ bool run_cpu_smoke_tests() {
     if (cpu.step_detailed(make_isel(11u, 6u, 7u, 0u, true)) != StepResult::InvalidForm ||
         cpu.pc != isel_fault_pc || cpu.cr != isel_fault_cr) X360_TEST_FAIL();
 
+    // mcrxr transfers XER[SO,OV,CA] into a CR field and clears those XER flags.
+    const auto make_mcrxr = [](unsigned bf) {
+        return (31u << 26u) | (bf << 23u) | (512u << 1u);
+    };
+    cpu.cr = 0x12345678u; cpu.xer = 0xe1234567u;
+    if (!cpu.step(make_mcrxr(3u)) || cpu.cr != 0x123e5678u ||
+        cpu.xer != 0x01234567u) X360_TEST_FAIL();
+    cpu.cr = 0x89abcdefu; cpu.xer = 0xa0000000u;
+    if (!cpu.step(make_mcrxr(0u)) || cpu.cr != 0xa9abcdefu ||
+        cpu.xer != 0u) X360_TEST_FAIL();
+    cpu.cr = 0x76543210u; cpu.xer = 0x60000000u;
+    const auto mcrxr_fault_pc = cpu.pc;
+    if (cpu.step_detailed(make_mcrxr(2u) | (1u << 11u)) != StepResult::InvalidForm ||
+        cpu.cr != 0x76543210u || cpu.xer != 0x60000000u ||
+        cpu.pc != mcrxr_fault_pc) X360_TEST_FAIL();
+
     // mcrf copies one CR nibble without changing any other field.
     const auto make_mcrf = [](unsigned bf, unsigned bfa) {
         return (19u << 26u) | (bf << 23u) | (bfa << 18u);
