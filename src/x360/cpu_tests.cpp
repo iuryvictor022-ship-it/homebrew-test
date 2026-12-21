@@ -81,6 +81,16 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(bclr_if_cr_bit_set) || cpu.pc != fallthrough_pc + 4u ||
         cpu.lr != 0x3457u || cpu.ctr != 1u) return false;
 
+    // bcctr branches through the old CTR value; bctrl also writes LR.
+    cpu.ctr = 0x4567u; cpu.cr = 0u;
+    const auto ctr_target_return = cpu.pc + 4u;
+    const std::uint32_t bctrl = (19u << 26u) | (20u << 21u) | (528u << 1u) | 1u;
+    if (!cpu.step(bctrl) || cpu.pc != 0x4564u || cpu.lr != ctr_target_return) return false;
+    // bcctr rejects BO encodings that would request CTR decrement/testing.
+    const auto bcctr_pc = cpu.pc;
+    const std::uint32_t invalid_bcctr = (19u << 26u) | (528u << 1u);
+    if (cpu.step(invalid_bcctr) || cpu.pc != bcctr_pc) return false;
+
     const std::array<std::uint8_t, 4> bytes{{0x38, 0x60, 0x00, 0x2a}};
     if (PpcCpu::decode_big_endian(bytes) != ((14u << 26u) | (3u << 21u) | 42u)) return false;
     const auto before = cpu.pc;
