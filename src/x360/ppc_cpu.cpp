@@ -206,12 +206,19 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             pc = next_pc;
             return StepResult::Executed;
         }
-        case 235: { // mullw: low 32 product bits; upper GPR word is deterministic zero-fill
+        case 235: { // mullw: low 32 product bits; OE updates word overflow flags
             const std::int64_t lhs = static_cast<std::int32_t>(gpr[ra] & 0xffffffffu);
             const std::int64_t rhs = static_cast<std::int32_t>(gpr[rb] & 0xffffffffu);
-            const std::uint32_t low_word = static_cast<std::uint32_t>(lhs * rhs);
-            result = low_word;
+            const std::int64_t product = lhs * rhs;
+            const std::uint32_t low_word = static_cast<std::uint32_t>(product);
+            result = low_word; // PPC64 upper word is architecturally undefined; zero-fill deterministically.
             gpr[rt_rs] = result;
+            if ((instruction & (1u << 10u)) != 0u) {
+                const std::int64_t signed_low = static_cast<std::int32_t>(low_word);
+                const bool overflow = product != signed_low;
+                xer = (xer & ~XER_OV) | (overflow ? XER_OV : 0u);
+                if (overflow) xer |= XER_SO;
+            }
             if (record) {
                 const std::int32_t signed_result = static_cast<std::int32_t>(low_word);
                 set_cr_field(cr, 0u, signed_result < 0, signed_result > 0,
