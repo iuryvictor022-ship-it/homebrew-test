@@ -213,7 +213,8 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             const std::int64_t rhs = static_cast<std::int32_t>(gpr[rb] & 0xffffffffu);
             const std::int64_t product = lhs * rhs;
             const std::uint32_t low_word = static_cast<std::uint32_t>(product);
-            result = low_word; // PPC64 upper word is architecturally undefined; zero-fill deterministically.
+            result = static_cast<std::uint64_t>(
+                static_cast<std::int64_t>(static_cast<std::int32_t>(low_word))); // PPC64 mullw sign-extends its word result.
             gpr[rt_rs] = result;
             if ((instruction & (1u << 10u)) != 0u) {
                 const std::int64_t signed_low = static_cast<std::int32_t>(low_word);
