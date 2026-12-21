@@ -1170,6 +1170,50 @@ bool run_cpu_smoke_tests() {
     if (cpu.step_detailed(isync | (1u << 11u)) != StepResult::InvalidForm ||
         cpu.pc != isync_fault_pc) X360_TEST_FAIL();
 
+    // Exercise all implemented CR logical operations with all input pairs.
+    const auto make_cr_logic = [](unsigned bt, unsigned ba, unsigned bb, unsigned xo) {
+        return (19u << 26u) | (bt << 21u) | (ba << 16u) |
+               (bb << 11u) | (xo << 1u);
+    };
+    const unsigned cr_bt = 12u, cr_ba = 3u, cr_bb = 7u;
+    const std::uint32_t cr_bt_mask = 1u << (31u - cr_bt);
+    const std::uint32_t cr_ba_mask = 1u << (31u - cr_ba);
+    const std::uint32_t cr_bb_mask = 1u << (31u - cr_bb);
+    const unsigned cr_logic_xos[] = {33u, 129u, 193u, 225u, 257u, 289u, 417u, 449u};
+    for (unsigned xo : cr_logic_xos) {
+        for (unsigned pair = 0u; pair < 4u; ++pair) {
+            const bool a = (pair & 2u) != 0u;
+            const bool b = (pair & 1u) != 0u;
+            std::uint32_t expected_cr = 0x5a5a5a5au & ~(cr_bt_mask | cr_ba_mask | cr_bb_mask);
+            if (a) expected_cr |= cr_ba_mask;
+            if (b) expected_cr |= cr_bb_mask;
+            bool expected_bit = false;
+            switch (xo) {
+            case 33u: expected_bit = !(a || b); break;
+            case 129u: expected_bit = a && !b; break;
+            case 193u: expected_bit = a != b; break;
+            case 225u: expected_bit = !(a && b); break;
+            case 257u: expected_bit = a && b; break;
+            case 289u: expected_bit = a == b; break;
+            case 417u: expected_bit = a || !b; break;
+            case 449u: expected_bit = a || b; break;
+            }
+            if (expected_bit) expected_cr |= cr_bt_mask;
+            cpu.cr = 0x5a5a5a5au & ~(cr_bt_mask | cr_ba_mask | cr_bb_mask);
+            if (a) cpu.cr |= cr_ba_mask;
+            if (b) cpu.cr |= cr_bb_mask;
+            cpu.pc = 0x7f18u;
+            if (cpu.step_detailed(make_cr_logic(cr_bt, cr_ba, cr_bb, xo)) !=
+                    StepResult::Executed ||
+                cpu.cr != expected_cr || cpu.pc != 0x7f1cu)
+                X360_TEST_FAIL();
+        }
+    }
+    const auto cr_logic_fault_pc = cpu.pc;
+    if (cpu.step_detailed(make_cr_logic(cr_bt, cr_ba, cr_bb, 257u) | 1u) !=
+            StepResult::InvalidForm || cpu.pc != cr_logic_fault_pc)
+        X360_TEST_FAIL();
+
     // mcrf copies one CR nibble without changing any other field.
     const auto make_mcrf = [](unsigned bf, unsigned bfa) {
         return (19u << 26u) | (bf << 23u) | (bfa << 18u);
