@@ -162,6 +162,8 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
     if (opcode == 31u) { // selected X-form integer operations and compares
         const unsigned xo = (instruction >> 1u) & 0x3ffu;
         if (xo == 0u || xo == 32u) { // cmp / cmpl
+            // Bit 22 is reserved in the compare X-form encoding.
+            if ((instruction & (1u << 22u)) != 0u) return StepResult::InvalidForm;
             const unsigned field = (instruction >> 23u) & 7u;
             const bool is_64 = (instruction & (1u << 21u)) != 0u;
             if (xo == 0u) {
@@ -613,6 +615,8 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
 
     switch (opcode) {
     case 10: { // cmpli (unsigned immediate compare)
+        // Bit 22 is reserved in the compare D-form encoding.
+        if ((instruction & (1u << 22u)) != 0u) return StepResult::InvalidForm;
         const unsigned field = (instruction >> 23u) & 7u;
         const bool is_64 = (instruction & (1u << 21u)) != 0u;
         const std::uint64_t lhs = is_64 ? gpr[ra]
@@ -622,6 +626,8 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         pc = next_pc; return StepResult::Executed;
     }
     case 11: { // cmpi (signed immediate compare)
+        // Bit 22 is reserved in the compare D-form encoding.
+        if ((instruction & (1u << 22u)) != 0u) return StepResult::InvalidForm;
         const unsigned field = (instruction >> 23u) & 7u;
         const bool is_64 = (instruction & (1u << 21u)) != 0u;
         const std::int64_t lhs = is_64
