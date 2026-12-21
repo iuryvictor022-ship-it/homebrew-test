@@ -109,6 +109,18 @@ bool run_cpu_smoke_tests() {
     const auto neg_invalid_pc = cpu.pc;
     if (cpu.step(xform(14, 12, 1, 104)) || cpu.pc != neg_invalid_pc) return false;
 
+    // popcntb counts bits independently in each byte of the RA source.
+    cpu.xer = 0u;
+    cpu.gpr[12] = 0xff00f00f01020408ull;
+    if (!cpu.step(xform(10, 12, 0, 122)) ||
+        cpu.gpr[10] != 0x0800040401010101ull) return false;
+    cpu.gpr[12] = 0xffffffffffffffffull;
+    if (!cpu.step(xform(11, 12, 0, 122) | 1u) ||
+        cpu.gpr[11] != 0x0808080808080808ull ||
+        ((cpu.cr >> 28u) & 0xfu) != 4u) return false;
+    const auto popcntb_invalid_pc = cpu.pc;
+    if (cpu.step(xform(13, 12, 1, 122)) || cpu.pc != popcntb_invalid_pc) return false;
+
     // addo sets OV and sticky SO on signed overflow; Rc copies SO into CR0.
     cpu.xer = 0u;
     cpu.gpr[10] = 0x7fffffffffffffffull;
