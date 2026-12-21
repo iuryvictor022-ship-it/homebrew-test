@@ -711,6 +711,15 @@ bool run_cpu_smoke_tests() {
         (16u << 26u) | (20u << 21u) | 0xfffcu;
     if (!cpu.step(bc_backward) || cpu.pc != backward_branch_pc - 4u) return false;
 
+    // Relative branches use modulo-64-bit address arithmetic, including
+    // guest PCs whose high bit is set or whose target wraps past UINT64_MAX.
+    const std::uint32_t bc_forward =
+        (16u << 26u) | (20u << 21u) | 8u;
+    cpu.pc = 0x8000000000001000ull;
+    if (!cpu.step(bc_forward) || cpu.pc != 0x8000000000001008ull) return false;
+    cpu.pc = 0xfffffffffffffff8ull;
+    if (!cpu.step(bc_forward) || cpu.pc != 0u) return false;
+
     // bclrl branches to the old aligned LR, then stores the return address.
     cpu.lr = 0x2347u;
     const auto link_return_address = cpu.pc + 4u;
