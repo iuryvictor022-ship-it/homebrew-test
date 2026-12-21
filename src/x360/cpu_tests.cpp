@@ -94,6 +94,29 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(xform(10, 15, 11, 444)) || cpu.gpr[15] != 23u) return false;
     if (!cpu.step(xform(10, 16, 11, 316)) || cpu.gpr[16] != 20u) return false;
 
+    // addo sets OV and sticky SO on signed overflow; Rc copies SO into CR0.
+    cpu.xer = 0u;
+    cpu.gpr[10] = 0x7fffffffffffffffull;
+    cpu.gpr[11] = 1u;
+    if (!cpu.step(xform(10, 12, 11, 778) | 1u) ||
+        cpu.gpr[12] != 0x8000000000000000ull ||
+        (cpu.xer & 0xc0000000u) != 0xc0000000u ||
+        ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
+    // A subsequent non-overflowing addo clears OV but keeps SO sticky.
+    cpu.gpr[10] = 1u; cpu.gpr[11] = 1u;
+    if (!cpu.step(xform(10, 12, 11, 778) | 1u) ||
+        cpu.gpr[12] != 2u || (cpu.xer & 0xc0000000u) != 0x80000000u ||
+        ((cpu.cr >> 28u) & 0xfu) != 5u) return false;
+
+    // subfo detects signed overflow for RB - RA.
+    cpu.xer = 0u;
+    cpu.gpr[10] = 0xffffffffffffffffull;
+    cpu.gpr[11] = 0x7fffffffffffffffull;
+    if (!cpu.step(xform(10, 12, 11, 552) | 1u) ||
+        cpu.gpr[12] != 0x8000000000000000ull ||
+        (cpu.xer & 0xc0000000u) != 0xc0000000u ||
+        ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
+
     // Register compares target CR field 2 and preserve the other CR fields.
     cpu.gpr[20] = 3u; cpu.gpr[21] = 8u;
     const std::uint32_t cmp_reg = (31u << 26u) | (2u << 23u) |
