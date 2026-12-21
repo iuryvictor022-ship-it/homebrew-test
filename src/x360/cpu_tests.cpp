@@ -109,17 +109,33 @@ bool run_cpu_smoke_tests() {
     const auto neg_invalid_pc = cpu.pc;
     if (cpu.step(xform(14, 12, 1, 104)) || cpu.pc != neg_invalid_pc) return false;
 
-    // popcntb counts bits independently in each byte of the RA source.
+    // popcntb reads RS, writes RA, and does not have a record form.
     cpu.xer = 0u;
-    cpu.gpr[12] = 0xff00f00f01020408ull;
+    cpu.cr = 0x12345678u;
+    cpu.gpr[10] = 0xff00f00f01020408ull;
     if (!cpu.step(xform(10, 12, 0, 122)) ||
-        cpu.gpr[10] != 0x0800040401010101ull) return false;
-    cpu.gpr[12] = 0xffffffffffffffffull;
-    if (!cpu.step(xform(11, 12, 0, 122) | 1u) ||
-        cpu.gpr[11] != 0x0808080808080808ull ||
-        ((cpu.cr >> 28u) & 0xfu) != 4u) return false;
+        cpu.gpr[12] != 0x0800040401010101ull ||
+        cpu.cr != 0x12345678u) return false;
+    cpu.gpr[11] = 0xffffffffffffffffull;
+    if (!cpu.step(xform(11, 13, 0, 122)) ||
+        cpu.gpr[13] != 0x0808080808080808ull ||
+        cpu.cr != 0x12345678u) return false;
     const auto popcntb_invalid_pc = cpu.pc;
-    if (cpu.step(xform(13, 12, 1, 122)) || cpu.pc != popcntb_invalid_pc) return false;
+    if (cpu.step(xform(11, 14, 0, 122) | 1u) || cpu.pc != popcntb_invalid_pc) return false;
+    if (cpu.step(xform(11, 14, 1, 122)) || cpu.pc != popcntb_invalid_pc) return false;
+
+    // popcntw independently counts the high and low 32-bit words.
+    cpu.gpr[10] = 0xffffffff0000000full;
+    if (!cpu.step(xform(10, 12, 0, 378)) ||
+        cpu.gpr[12] != 0x0000002000000004ull) return false;
+    cpu.gpr[10] = 0x8000000000000001ull;
+    if (!cpu.step(xform(10, 12, 0, 378)) ||
+        cpu.gpr[12] != 0x0000000100000001ull) return false;
+    cpu.gpr[10] = 0u;
+    if (!cpu.step(xform(10, 12, 0, 378)) || cpu.gpr[12] != 0u) return false;
+    const auto popcntw_invalid_pc = cpu.pc;
+    if (cpu.step(xform(10, 12, 0, 378) | 1u) || cpu.pc != popcntw_invalid_pc) return false;
+    if (cpu.step(xform(10, 12, 1, 378)) || cpu.pc != popcntw_invalid_pc) return false;
 
     // addo sets OV and sticky SO on signed overflow; Rc copies SO into CR0.
     cpu.xer = 0u;
