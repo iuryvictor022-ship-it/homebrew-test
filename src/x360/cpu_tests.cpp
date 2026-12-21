@@ -819,6 +819,17 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[10] = 0x8000000000000001ull; cpu.gpr[11] = 65u; cpu.xer = 0u;
     if (!cpu.step(shift_xform(10, 25, 11, 794)) ||
         cpu.gpr[25] != 0xc000000000000000ull || (cpu.xer & 0x20000000u) == 0u) X360_TEST_FAIL();
+    // Shift by 63 exercises the highest valid mask bit without undefined shifts.
+    cpu.gpr[10] = 0x8000000000000001ull; cpu.gpr[11] = 63u; cpu.xer = 0u;
+    if (!cpu.step(shift_xform(10, 29, 11, 794)) ||
+        cpu.gpr[29] != 0xffffffffffffffffull || (cpu.xer & 0x20000000u) == 0u) X360_TEST_FAIL();
+    cpu.gpr[10] = 0x8000000000000000ull; cpu.gpr[11] = 63u; cpu.xer = 0x20000000u;
+    if (!cpu.step(shift_xform(10, 30, 11, 794)) ||
+        cpu.gpr[30] != 0xffffffffffffffffull || (cpu.xer & 0x20000000u) != 0u) X360_TEST_FAIL();
+    // A zero shift preserves the value and clears CA.
+    cpu.gpr[10] = 0xfedcba9876543210ull; cpu.gpr[11] = 0u; cpu.xer = 0x20000000u;
+    if (!cpu.step(shift_xform(10, 31, 11, 794)) ||
+        cpu.gpr[31] != 0xfedcba9876543210ull || (cpu.xer & 0x20000000u) != 0u) X360_TEST_FAIL();
 
     // Sign-extension instructions extend the selected low-width value to 64 bits.
     const auto sign_extend_xform = [](unsigned rs, unsigned ra, unsigned xo, bool record = false) {
