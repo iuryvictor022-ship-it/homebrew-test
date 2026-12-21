@@ -239,6 +239,60 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
     if (opcode == 31u) { // selected X-form integer operations and compares
         const unsigned xo = (instruction >> 1u) & 0x3ffu;
         const unsigned rb = (instruction >> 11u) & 31u;
+        // Byte-reversed indexed loads/stores. These access normal aligned
+        // guest memory but reverse byte order within the transferred element.
+        if (xo == 532u || xo == 534u || xo == 790u ||
+            xo == 660u || xo == 662u || xo == 918u) {
+            const bool store = xo == 660u || xo == 662u || xo == 918u;
+            const unsigned width = (xo == 532u || xo == 660u) ? 8u
+                                 : (xo == 534u || xo == 662u) ? 4u : 2u;
+            const std::uint64_t base_address = ra == 0u ? 0u : gpr[ra];
+            if (base_address > UINT64_MAX - gpr[rb]) return StepResult::MemoryOutOfBounds;
+            const std::uint64_t effective = base_address + gpr[rb];
+            if (effective > UINT32_MAX) return StepResult::MemoryOutOfBounds;
+            const auto address = static_cast<std::uint32_t>(effective);
+            MemoryAccessResult access = MemoryAccessResult::Success;
+            std::uint64_t value = 0u;
+            if (store) {
+                value = gpr[rt_rs];
+                for (unsigned i = 0u; i < width / 2u; ++i) {
+                    const unsigned shift = i * 8u;
+                    const unsigned opposite = (width - 1u - i) * 8u;
+                    const std::uint64_t a = (value >> shift) & 0xffu;
+                    const std::uint64_t b = (value >> opposite) & 0xffu;
+                    value &= ~(std::uint64_t{0xff} << shift);
+                    value &= ~(std::uint64_t{0xff} << opposite);
+                    value |= a << opposite;
+                    value |= b << shift;
+                }
+                if (width == 8u) access = memory.write64_checked(address, value);
+                else if (width == 4u) access = memory.write32_checked(address, static_cast<std::uint32_t>(value));
+                else access = memory.write16_checked(address, static_cast<std::uint16_t>(value));
+            } else {
+                if (width == 8u) access = memory.read64_checked(address, value);
+                else if (width == 4u) {
+                    std::uint32_t word = 0u;
+                    access = memory.read32_checked(address, word);
+                    value = word;
+                } else {
+                    std::uint16_t half = 0u;
+                    access = memory.read16_checked(address, half);
+                    value = half;
+                }
+                if (access == MemoryAccessResult::Success) {
+                    std::uint64_t reversed = 0u;
+                    for (unsigned i = 0u; i < width; ++i)
+                        reversed = (reversed << 8u) | ((value >> (i * 8u)) & 0xffu);
+                    value = reversed;
+                }
+            }
+            if (access != MemoryAccessResult::Success)
+                return access == MemoryAccessResult::Misaligned
+                    ? StepResult::MemoryMisaligned : StepResult::MemoryOutOfBounds;
+            if (!store) gpr[rt_rs] = value;
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         // Indexed byte/word loads. Effective addresses are computed from RA+RB;
         // update forms commit RA only after a successful memory access.
         if (xo == 23u || xo == 55u || xo == 87u || xo == 119u ||
