@@ -30,10 +30,6 @@ bool run_cpu_smoke_tests() {
     std::uint32_t after_store = 0;
     if (cpu.memory.read32_checked(0x100u, after_store) != MemoryAccessResult::Success ||
         after_store != before_store) return false;
-    const std::uint32_t unsupported_cmpl = (31u << 26u) | (1u << 21u) |
-                                           (2u << 16u) | (32u << 1u) |
-                                           (1u << 21u);
-    if (cpu.step_detailed(unsupported_cmpl) != StepResult::InvalidForm) return false;
     // Checked memory APIs distinguish alignment faults from range faults.
     std::uint32_t checked_word = 0;
     if (cpu.memory.read32_checked(1u, checked_word) != MemoryAccessResult::Misaligned) return false;
@@ -107,6 +103,28 @@ bool run_cpu_smoke_tests() {
     const std::uint32_t cmpl_reg = (31u << 26u) | (2u << 23u) |
                                    (20u << 16u) | (21u << 11u) | (32u << 1u);
     if (!cpu.step(cmpl_reg) || ((cpu.cr >> 20u) & 0xfu) != 4u) return false;
+
+    // 64-bit unsigned register compare sees bits above the low word.
+    cpu.gpr[20] = 0x0000000100000000ull;
+    cpu.gpr[21] = 0x00000000ffffffffull;
+    const std::uint32_t cmpld = (31u << 26u) | (2u << 23u) | (1u << 21u) |
+                                (20u << 16u) | (21u << 11u) | (32u << 1u);
+    if (!cpu.step(cmpld) || ((cpu.cr >> 20u) & 0xfu) != 4u) return false;
+    cpu.gpr[20] = 0x00000000ffffffffull;
+    cpu.gpr[21] = 0x0000000100000000ull;
+    if (!cpu.step(cmpld) || ((cpu.cr >> 20u) & 0xfu) != 8u) return false;
+    cpu.gpr[20] = cpu.gpr[21];
+    if (!cpu.step(cmpld) || ((cpu.cr >> 20u) & 0xfu) != 2u) return false;
+
+    // cmpldi compares the full 64-bit register against a zero-extended immediate.
+    cpu.gpr[22] = 0x0000000100000005ull;
+    const std::uint32_t cmpldi = (10u << 26u) | (2u << 23u) | (1u << 21u) |
+                                 (22u << 16u) | 0xffffu;
+    if (!cpu.step(cmpldi) || ((cpu.cr >> 20u) & 0xfu) != 4u) return false;
+    cpu.gpr[22] = 5u;
+    if (!cpu.step(cmpldi) || ((cpu.cr >> 20u) & 0xfu) != 8u) return false;
+    cpu.gpr[22] = 0xffffu;
+    if (!cpu.step(cmpldi) || ((cpu.cr >> 20u) & 0xfu) != 2u) return false;
 
     // Compare updates CR0; bc can consume its LT bit without touching CTR.
     cpu.gpr[17] = 5u;
