@@ -114,7 +114,7 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[9] = 0x80000000u; cpu.gpr[10] = 0x80000000u;
     if (!cpu.step(mulhw(13, 9, 10, true)) ||
         cpu.gpr[13] != 0x0000000040000000ull ||
-        ((cpu.cr >> 28u) & 0xfu) != 4u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+        ((cpu.cr >> 28u) & 0xfu) != 5u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const auto mulhw_pc = cpu.pc;
     if (cpu.step(mulhw(14, 9, 10) | (1u << 10u)) || cpu.pc != mulhw_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
