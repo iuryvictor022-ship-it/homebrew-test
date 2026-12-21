@@ -6,6 +6,16 @@
 namespace x360 {
 bool run_cpu_smoke_tests() {
     PpcCpu cpu;
+    // Detailed step results keep invalid instructions separate from memory faults.
+    if (cpu.step_detailed(0u) != StepResult::InvalidInstruction) return false;
+    const std::uint32_t bad_lwz = (32u << 26u) | (1u << 21u) | 0x0010u;
+    if (cpu.step_detailed(bad_lwz) != StepResult::MemoryOutOfBounds) return false;
+    const std::uint32_t misaligned_lwz = (32u << 26u) | (1u << 21u) | 1u;
+    if (cpu.step_detailed(misaligned_lwz) != StepResult::MemoryMisaligned) return false;
+    const std::uint32_t unsupported_cmpl = (31u << 26u) | (1u << 21u) |
+                                           (2u << 16u) | (32u << 1u) |
+                                           (1u << 21u);
+    if (cpu.step_detailed(unsupported_cmpl) != StepResult::InvalidForm) return false;
     // Checked memory APIs distinguish alignment faults from range faults.
     std::uint32_t checked_word = 0;
     if (cpu.memory.read32_checked(1u, checked_word) != MemoryAccessResult::Misaligned) return false;
