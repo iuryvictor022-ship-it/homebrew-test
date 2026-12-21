@@ -35,6 +35,25 @@ bool run_cpu_smoke_tests() {
         short_memory.write32_checked(4u, 0x12345678u) != MemoryAccessResult::OutOfBounds ||
         short_memory.write16_checked(6u, 0xabcd) != MemoryAccessResult::OutOfBounds)
         X360_TEST_FAIL();
+
+    // Non-power-of-two RAM sizes exercise exact-end bounds and alignment.
+    GuestMemory edge_memory(9u);
+    std::uint64_t edge_value = 0xfeedfacecafebeefull;
+    if (edge_memory.write64_checked(0u, 0x0123456789abcdefull) != MemoryAccessResult::Success ||
+        edge_memory.read64_checked(0u, edge_value) != MemoryAccessResult::Success ||
+        edge_value != 0x0123456789abcdefull) X360_TEST_FAIL();
+    std::uint8_t edge_byte = 0u;
+    if (edge_memory.read8_checked(0u, edge_byte) != MemoryAccessResult::Success ||
+        edge_byte != 0x01u ||
+        edge_memory.read8_checked(7u, edge_byte) != MemoryAccessResult::Success ||
+        edge_byte != 0xefu) X360_TEST_FAIL();
+    edge_value = 0xfeedfacecafebeefull;
+    if (edge_memory.read64_checked(1u, edge_value) != MemoryAccessResult::Misaligned ||
+        edge_value != 0xfeedfacecafebeefull ||
+        edge_memory.read64_checked(8u, edge_value) != MemoryAccessResult::Misaligned ||
+        edge_value != 0xfeedfacecafebeefull ||
+        edge_memory.write64_checked(8u, 0x1122334455667788ull) != MemoryAccessResult::Misaligned)
+        X360_TEST_FAIL();
     PpcCpu cpu;
     // Detailed step results keep invalid instructions separate from memory faults.
     if (cpu.step_detailed(0u) != StepResult::InvalidInstruction) X360_TEST_FAIL();
