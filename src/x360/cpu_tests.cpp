@@ -94,8 +94,8 @@ bool run_cpu_smoke_tests() {
         cpu.gpr[12] != 0xfffffffffffffffeull) return false;
     cpu.gpr[9] = 0x7fffffffu; cpu.gpr[10] = 2u;
     if (!cpu.step(mullw(13, 9, 10, true)) ||
-        cpu.gpr[13] != 0xfffffffffffffffeull ||
-        ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
+        cpu.gpr[13] != 0x00000000fffffffeull ||
+        ((cpu.cr >> 28u) & 0xfu) != 5u) return false;
     const auto mullw_pc = cpu.pc;
     if (cpu.step(mullw(14, 9, 10) | (1u << 10u)) || cpu.pc != mullw_pc) return false; // OE unsupported
 
