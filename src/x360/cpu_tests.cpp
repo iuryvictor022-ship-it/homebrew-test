@@ -392,6 +392,28 @@ bool run_cpu_smoke_tests() {
         cpu.gpr[12] != 0xfffffffffffffff9ull ||
         (cpu.xer & 0x20000000u) == 0u) return false;
 
+    // OE forms of addze/addme/subfze/subfme update OV and sticky SO.
+    cpu.xer = 0x20000000u; cpu.gpr[10] = 0x7fffffffffffffffull;
+    if (!cpu.step(xform(12, 10, 0, 714)) ||
+        cpu.gpr[12] != 0x8000000000000000ull ||
+        (cpu.xer & 0xc0000000u) != 0xc0000000u) return false; // addzeo
+    cpu.xer = 0u; cpu.gpr[10] = 0x8000000000000000ull;
+    if (!cpu.step(xform(12, 10, 0, 746)) ||
+        cpu.gpr[12] != 0x7fffffffffffffffull ||
+        (cpu.xer & 0xc0000000u) != 0xc0000000u) return false; // addmeo
+    cpu.xer = 0x20000000u; cpu.gpr[10] = 0x8000000000000000ull;
+    if (!cpu.step(xform(12, 10, 0, 712)) ||
+        cpu.gpr[12] != 0x8000000000000000ull ||
+        (cpu.xer & 0xc0000000u) != 0xc0000000u) return false; // subfzeo
+    cpu.xer = 0u; cpu.gpr[10] = 0x7fffffffffffffffull;
+    if (!cpu.step(xform(12, 10, 0, 744)) ||
+        cpu.gpr[12] != 0x7fffffffffffffffll ||
+        (cpu.xer & 0xc0000000u) != 0xc0000000u) return false; // subfmeo
+    // A non-overflowing OE operation clears OV but preserves sticky SO.
+    cpu.xer = 0xc0000000u; cpu.gpr[10] = 4u;
+    if (!cpu.step(xform(12, 10, 0, 714)) ||
+        cpu.gpr[12] != 4u || (cpu.xer & 0xc0000000u) != 0x80000000u) return false;
+
     // cntlzd counts leading zero bits across the complete 64-bit register.
     cpu.gpr[10] = 0u;
     if (!cpu.step(xform(10, 12, 0, 58)) || cpu.gpr[12] != 64u) return false;
