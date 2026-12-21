@@ -277,10 +277,16 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             pc = next_pc;
             return StepResult::Executed;
         }
-        case 104: { // neg: RT = -RA (non-overflow form)
+        case 104: case 616: { // neg / nego: RT = -RA
             if (rb != 0u) return StepResult::InvalidForm;
-            result = std::uint64_t{0} - gpr[ra];
+            const std::uint64_t source = gpr[ra];
+            result = std::uint64_t{0} - source;
             gpr[rt_rs] = result;
+            if (xo == 616u) {
+                const bool overflow = source == 0x8000000000000000ull;
+                xer = (xer & ~XER_OV) | (overflow ? XER_OV : 0u);
+                if (overflow) xer |= XER_SO;
+            }
             if (record) set_cr0_from_signed(cr, result, (xer & XER_SO) != 0u);
             pc = next_pc;
             return StepResult::Executed;
