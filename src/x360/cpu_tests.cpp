@@ -791,6 +791,30 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(bclr_if_cr_bit_set) || cpu.pc != fallthrough_pc + 4u ||
         cpu.lr != 0x3457u || cpu.ctr != 1u) return false;
 
+    // XL-form bclr shares the BO decision rules with bc and must
+    // preserve the old LR target before applying an optional link update.
+    const std::uint32_t bclr_ctr_zero = (19u << 26u) | (12u << 21u) | (16u << 1u);
+    cpu.pc = 0x6000u; cpu.lr = 0x7003u; cpu.ctr = 1u; cpu.cr = 0u;
+    if (!cpu.step(bclr_ctr_zero) || cpu.pc != 0x7000u || cpu.ctr != 0u ||
+        cpu.lr != 0x7003u) return false;
+    cpu.pc = 0x6000u; cpu.lr = 0x7003u; cpu.ctr = 2u;
+    if (!cpu.step(bclr_ctr_zero) || cpu.pc != 0x6004u || cpu.ctr != 1u) return false;
+
+    const std::uint32_t bclr_cr_true = (19u << 26u) | (18u << 21u) | (16u << 1u);
+    cpu.pc = 0x6100u; cpu.lr = 0x7107u; cpu.ctr = 4u; cpu.cr = 0x80000000u;
+    if (!cpu.step(bclr_cr_true) || cpu.pc != 0x7104u || cpu.ctr != 4u) return false;
+    cpu.pc = 0x6100u; cpu.lr = 0x7107u; cpu.cr = 0u;
+    if (!cpu.step(bclr_cr_true) || cpu.pc != 0x6104u || cpu.lr != 0x7107u) return false;
+
+    // bcctr uses CTR only as its target: it must not decrement it, and
+    // its CR predicate still controls whether the target is selected.
+    const std::uint32_t bcctr_cr_true =
+        (19u << 26u) | (18u << 21u) | (16u << 1u);
+    cpu.pc = 0x6200u; cpu.ctr = 0x7207u; cpu.cr = 0x80000000u;
+    if (!cpu.step(bcctr_cr_true) || cpu.pc != 0x7204u || cpu.ctr != 0x7207u) return false;
+    cpu.pc = 0x6200u; cpu.ctr = 0x7207u; cpu.cr = 0u;
+    if (!cpu.step(bcctr_cr_true) || cpu.pc != 0x6204u || cpu.ctr != 0x7207u) return false;
+
     // bcctr branches through the old CTR value; bctrl also writes LR.
     cpu.ctr = 0x4567u; cpu.cr = 0u;
     const auto ctr_target_return = cpu.pc + 4u;
