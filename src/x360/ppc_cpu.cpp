@@ -42,23 +42,33 @@ bool GuestMemory::read8(std::uint32_t address, std::uint8_t& value) const {
     return true;
 }
 
-bool GuestMemory::read16(std::uint32_t address, std::uint16_t& value) const {
-    if (address > bytes_.size() || bytes_.size() - address < 2u || (address & 1u))
-        return false;
+MemoryAccessResult GuestMemory::read16_checked(std::uint32_t address, std::uint16_t& value) const {
+    if ((address & 1u) != 0u) return MemoryAccessResult::Misaligned;
+    if (address > bytes_.size() || bytes_.size() - address < 2u)
+        return MemoryAccessResult::OutOfBounds;
     value = static_cast<std::uint16_t>(
         (static_cast<std::uint16_t>(bytes_[address]) << 8u) |
         static_cast<std::uint16_t>(bytes_[address + 1u]));
-    return true;
+    return MemoryAccessResult::Success;
 }
 
-bool GuestMemory::read32(std::uint32_t address, std::uint32_t& value) const {
-    if (address > bytes_.size() || bytes_.size() - address < 4u || (address & 3u))
-        return false;
+bool GuestMemory::read16(std::uint32_t address, std::uint16_t& value) const {
+    return read16_checked(address, value) == MemoryAccessResult::Success;
+}
+
+MemoryAccessResult GuestMemory::read32_checked(std::uint32_t address, std::uint32_t& value) const {
+    if ((address & 3u) != 0u) return MemoryAccessResult::Misaligned;
+    if (address > bytes_.size() || bytes_.size() - address < 4u)
+        return MemoryAccessResult::OutOfBounds;
     value = (static_cast<std::uint32_t>(bytes_[address]) << 24u) |
             (static_cast<std::uint32_t>(bytes_[address + 1u]) << 16u) |
             (static_cast<std::uint32_t>(bytes_[address + 2u]) << 8u) |
             static_cast<std::uint32_t>(bytes_[address + 3u]);
-    return true;
+    return MemoryAccessResult::Success;
+}
+
+bool GuestMemory::read32(std::uint32_t address, std::uint32_t& value) const {
+    return read32_checked(address, value) == MemoryAccessResult::Success;
 }
 
 bool GuestMemory::write8(std::uint32_t address, std::uint8_t value) {
@@ -67,22 +77,32 @@ bool GuestMemory::write8(std::uint32_t address, std::uint8_t value) {
     return true;
 }
 
-bool GuestMemory::write16(std::uint32_t address, std::uint16_t value) {
-    if (address > bytes_.size() || bytes_.size() - address < 2u || (address & 1u))
-        return false;
+MemoryAccessResult GuestMemory::write16_checked(std::uint32_t address, std::uint16_t value) {
+    if ((address & 1u) != 0u) return MemoryAccessResult::Misaligned;
+    if (address > bytes_.size() || bytes_.size() - address < 2u)
+        return MemoryAccessResult::OutOfBounds;
     bytes_[address] = static_cast<std::uint8_t>(value >> 8u);
     bytes_[address + 1u] = static_cast<std::uint8_t>(value);
-    return true;
+    return MemoryAccessResult::Success;
 }
 
-bool GuestMemory::write32(std::uint32_t address, std::uint32_t value) {
-    if (address > bytes_.size() || bytes_.size() - address < 4u || (address & 3u))
-        return false;
+bool GuestMemory::write16(std::uint32_t address, std::uint16_t value) {
+    return write16_checked(address, value) == MemoryAccessResult::Success;
+}
+
+MemoryAccessResult GuestMemory::write32_checked(std::uint32_t address, std::uint32_t value) {
+    if ((address & 3u) != 0u) return MemoryAccessResult::Misaligned;
+    if (address > bytes_.size() || bytes_.size() - address < 4u)
+        return MemoryAccessResult::OutOfBounds;
     bytes_[address] = static_cast<std::uint8_t>(value >> 24u);
     bytes_[address + 1u] = static_cast<std::uint8_t>(value >> 16u);
     bytes_[address + 2u] = static_cast<std::uint8_t>(value >> 8u);
     bytes_[address + 3u] = static_cast<std::uint8_t>(value);
-    return true;
+    return MemoryAccessResult::Success;
+}
+
+bool GuestMemory::write32(std::uint32_t address, std::uint32_t value) {
+    return write32_checked(address, value) == MemoryAccessResult::Success;
 }
 
 bool PpcCpu::step(std::uint32_t instruction) {
