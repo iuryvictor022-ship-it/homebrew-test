@@ -136,6 +136,22 @@ bool run_cpu_smoke_tests() {
         cpu.gpr[12] != 0xfffffffffffffffeull ||
         (cpu.xer & 0x20000000u) != 0u) return false;
 
+    // Word rotate/mask instructions operate on the low 32 bits and zero-extend.
+    const auto rotate_mask = [](unsigned op, unsigned rs, unsigned ra,
+                                unsigned sh, unsigned mb, unsigned me) {
+        return (op << 26u) | (rs << 21u) | (ra << 16u) |
+               (sh << 11u) | (mb << 6u) | (me << 1u);
+    };
+    cpu.gpr[10] = 0x12345678u;
+    if (!cpu.step(rotate_mask(21, 10, 12, 8, 0, 31)) ||
+        cpu.gpr[12] != 0x34567812u) return false; // rlwinm
+    cpu.gpr[11] = 0xaaaaaaaau;
+    if (!cpu.step(rotate_mask(20, 10, 11, 0, 0, 7)) ||
+        cpu.gpr[11] != 0x12aaaaaau) return false; // rlwimi
+    cpu.gpr[13] = 5u;
+    if (!cpu.step(rotate_mask(23, 10, 14, 13, 0, 31)) ||
+        cpu.gpr[14] != 0x468acf02u) return false; // rlwnm
+
     // Clear sticky SO before tests that assert compare/record CR nibbles without SO.
     cpu.xer = 0u;
 
