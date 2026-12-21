@@ -8,6 +8,7 @@
 namespace x360 {
 
 enum class MemoryAccessResult { Success, OutOfBounds, Misaligned };
+enum class StepResult { Executed, InvalidInstruction, InvalidForm, MemoryOutOfBounds, MemoryMisaligned };
 
 // Bounded big-endian guest RAM model for isolated CPU experiments.
 class GuestMemory {
@@ -40,7 +41,8 @@ public:
     std::uint32_t cr = 0;
     GuestMemory memory{};
 
-    bool step(std::uint32_t instruction);
+    StepResult step_detailed(std::uint32_t instruction);
+    bool step(std::uint32_t instruction) { return step_detailed(instruction) == StepResult::Executed; }
     static std::uint32_t decode_big_endian(const std::array<std::uint8_t, 4>& bytes);
 };
 
