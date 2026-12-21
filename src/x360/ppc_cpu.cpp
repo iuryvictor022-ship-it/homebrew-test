@@ -282,9 +282,11 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             return StepResult::Executed;
         }
         // Indexed byte/word stores. Update forms commit RA only after a successful write.
-        if (xo == 151u || xo == 183u || xo == 215u || xo == 247u) {
-            const bool update = xo == 183u || xo == 247u;
+        if (xo == 151u || xo == 183u || xo == 215u || xo == 247u ||
+            xo == 407u || xo == 439u) {
+            const bool update = xo == 183u || xo == 247u || xo == 439u;
             const bool byte_access = xo == 215u || xo == 247u;
+            const bool half_access = xo == 407u || xo == 439u;
             if (update && (ra == 0u || rt_rs == ra)) return StepResult::InvalidForm;
             const std::uint64_t base_address = ra == 0u ? 0u : gpr[ra];
             if (base_address > UINT64_MAX - gpr[rb]) return StepResult::MemoryOutOfBounds;
@@ -294,6 +296,8 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             MemoryAccessResult access = MemoryAccessResult::Success;
             if (byte_access) {
                 access = memory.write8_checked(address, static_cast<std::uint8_t>(gpr[rt_rs]));
+            } else if (half_access) {
+                access = memory.write16_checked(address, static_cast<std::uint16_t>(gpr[rt_rs]));
             } else {
                 access = memory.write32_checked(address, static_cast<std::uint32_t>(gpr[rt_rs]));
             }
