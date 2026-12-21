@@ -49,6 +49,23 @@ bool run_cpu_smoke_tests() {
     if (cpu.memory.write16_checked(0x00100000u, 0x1234u) != MemoryAccessResult::OutOfBounds) return false;
     if (!cpu.step((14u << 26u) | (3u << 21u) | 42u) || cpu.gpr[3] != 42u || cpu.pc != 4u) return false;
     if (!cpu.step((15u << 26u) | (4u << 21u) | 1u) || cpu.gpr[4] != 0x10000u) return false;
+    // mulli sign-extends its immediate and reads GPR0 as an ordinary source.
+    cpu.gpr[2] = 0x3000u;
+    cpu.cr = 0x89abcdefu; cpu.xer = 0x60000000u;
+    if (!cpu.step((7u << 26u) | (5u << 21u) | (2u << 16u) | 10u) ||
+        cpu.gpr[5] != 0x1e000u || cpu.cr != 0x89abcdefu ||
+        cpu.xer != 0x60000000u) return false;
+    cpu.gpr[2] = 0x100000001ull;
+    if (!cpu.step((7u << 26u) | (6u << 21u) | (2u << 16u) |
+                  static_cast<std::uint16_t>(-2)) ||
+        cpu.gpr[6] != 0xfffffffdfffffffeull) return false;
+    cpu.gpr[0] = 7u;
+    if (!cpu.step((7u << 26u) | (7u << 21u) |
+                  static_cast<std::uint16_t>(-3)) ||
+        cpu.gpr[7] != 0xffffffffffffffebull) return false;
+    cpu.gpr[2] = 0x123456789abcdef0ull;
+    if (!cpu.step((7u << 26u) | (8u << 21u) | (2u << 16u)) ||
+        cpu.gpr[8] != 0u) return false;
     if (!cpu.step((24u << 26u) | (3u << 21u) | (5u << 16u) | 0x100u) || cpu.gpr[5] != 0x12au) return false;
     cpu.gpr[6] = 0x12345678u;
     if (!cpu.step((36u << 26u) | (6u << 21u) | 0x100u)) return false;
