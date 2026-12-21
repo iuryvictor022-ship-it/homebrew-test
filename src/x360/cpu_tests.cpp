@@ -843,6 +843,21 @@ bool run_cpu_smoke_tests() {
         cpu.pc != invalid_xl_pc || cpu.lr != invalid_xl_lr ||
         cpu.ctr != invalid_xl_ctr || cpu.cr != invalid_xl_cr) X360_TEST_FAIL();
 
+    // CR logical operations address CR bits in architectural MSB-first order.
+    const auto make_cr_logic = [](unsigned xo, unsigned bt, unsigned ba, unsigned bb) {
+        return (19u << 26u) | (bt << 21u) | (ba << 16u) | (bb << 11u) | (xo << 1u);
+    };
+    cpu.pc = 0x7f10u; cpu.cr = 0x80000000u;
+    if (!cpu.step(make_cr_logic(449u, 1u, 0u, 1u)) ||
+        cpu.cr != 0xc0000000u || cpu.pc != 0x7f14u) X360_TEST_FAIL();
+    cpu.cr = 0x80000000u;
+    if (!cpu.step(make_cr_logic(193u, 2u, 0u, 1u)) ||
+        cpu.cr != 0xa0000000u) X360_TEST_FAIL();
+    const auto cr_logic_fault = cpu.cr;
+    const auto cr_logic_pc = cpu.pc;
+    if (cpu.step_detailed(make_cr_logic(257u, 3u, 0u, 1u) | 1u) != StepResult::InvalidForm ||
+        cpu.pc != cr_logic_pc || cpu.cr != cr_logic_fault) X360_TEST_FAIL();
+
     // mcrf copies one CR nibble without changing any other field.
     const auto make_mcrf = [](unsigned bf, unsigned bfa) {
         return (19u << 26u) | (bf << 23u) | (bfa << 18u);
