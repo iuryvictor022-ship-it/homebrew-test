@@ -196,6 +196,22 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(shift_xform(10, 25, 11, 794)) ||
         cpu.gpr[25] != 0xc000000000000000ull || (cpu.xer & 0x20000000u) == 0u) return false;
 
+    // Sign-extension instructions extend the selected low-width value to 64 bits.
+    const auto sign_extend_xform = [](unsigned rs, unsigned ra, unsigned xo, bool record = false) {
+        return (31u << 26u) | (rs << 21u) | (ra << 16u) |
+               (xo << 1u) | (record ? 1u : 0u);
+    };
+    cpu.gpr[10] = 0x123456789abc80ffull;
+    if (!cpu.step(sign_extend_xform(10, 26, 954)) ||
+        cpu.gpr[26] != 0xffffffffffffffffull) return false; // extsb
+    cpu.gpr[10] = 0x123456789abc8001ull;
+    if (!cpu.step(sign_extend_xform(10, 27, 922)) ||
+        cpu.gpr[27] != 0xffffffffffff8001ull) return false; // extsh
+    cpu.gpr[10] = 0x1234567880000001ull;
+    if (!cpu.step(sign_extend_xform(10, 28, 986, true)) ||
+        cpu.gpr[28] != 0xffffffff80000001ull ||
+        ((cpu.cr >> 28u) & 0xfu) != 9u) return false; // extsw + Rc
+
     // Clear sticky SO before tests that assert compare/record CR nibbles without SO.
     cpu.xer = 0u;
 
