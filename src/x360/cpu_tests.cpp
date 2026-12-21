@@ -234,6 +234,21 @@ bool run_cpu_smoke_tests() {
         cpu.gpr[11] != 0xffffffffffff80feull) return false; // lha
     const auto halfword_pc = cpu.pc;
     if (cpu.step((40u << 26u) | (12u << 21u) | 0x109u) || cpu.pc != halfword_pc) return false;
+    // Loads replace the entire GPR with the architecturally extended value.
+    if (!cpu.memory.write8(0x10cu, 0x80u) ||
+        !cpu.memory.write32(0x110u, 0x89abcdefu)) return false;
+    cpu.gpr[13] = 0xffffffffffffffffull;
+    if (!cpu.step((34u << 26u) | (13u << 21u) | 0x10cu) ||
+        cpu.gpr[13] != 0x80u) return false; // lbz zero-extends
+    cpu.gpr[14] = 0xffffffffffffffffull;
+    if (!cpu.step((40u << 26u) | (14u << 21u) | 0x108u) ||
+        cpu.gpr[14] != 0x80feu) return false; // lhz zero-extends
+    cpu.gpr[15] = 0x123456789abcdef0ull;
+    if (!cpu.step((42u << 26u) | (15u << 21u) | 0x108u) ||
+        cpu.gpr[15] != 0xffffffffffff80feull) return false; // lha sign-extends
+    cpu.gpr[16] = 0xffffffffffffffffull;
+    if (!cpu.step((32u << 26u) | (16u << 21u) | 0x110u) ||
+        cpu.gpr[16] != 0x89abcdefu) return false; // lwz zero-extends
     const auto pc_before_fault = cpu.pc;
     if (cpu.step((32u << 26u) | (9u << 21u) | 0xffffu) || cpu.pc != pc_before_fault) return false;
     const std::uint32_t branch_pc = static_cast<std::uint32_t>(cpu.pc);
