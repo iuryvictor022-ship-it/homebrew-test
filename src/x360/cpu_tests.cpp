@@ -617,6 +617,21 @@ bool run_cpu_smoke_tests() {
                                    (20u << 16u) | (21u << 11u) | (32u << 1u);
     if (!cpu.step(cmpl_reg) || ((cpu.cr >> 20u) & 0xfu) != 4u) return false;
 
+    // Compare instructions reject the reserved bit 22 without changing CPU state.
+    const auto reserved_compare_pc = cpu.pc;
+    const auto reserved_compare_cr = cpu.cr;
+    const std::uint32_t invalid_cmp_reg = cmp_reg | (1u << 22u);
+    const std::uint32_t invalid_cmpl_reg = cmpl_reg | (1u << 22u);
+    const std::uint32_t invalid_cmpi = (11u << 26u) | (20u << 16u) | 1u |
+                                       (1u << 22u);
+    const std::uint32_t invalid_cmpli = (10u << 26u) | (20u << 16u) | 1u |
+                                        (1u << 22u);
+    if (cpu.step_detailed(invalid_cmp_reg) != StepResult::InvalidForm ||
+        cpu.step_detailed(invalid_cmpl_reg) != StepResult::InvalidForm ||
+        cpu.step_detailed(invalid_cmpi) != StepResult::InvalidForm ||
+        cpu.step_detailed(invalid_cmpli) != StepResult::InvalidForm ||
+        cpu.pc != reserved_compare_pc || cpu.cr != reserved_compare_cr) return false;
+
     // 64-bit unsigned register compare sees bits above the low word.
     cpu.gpr[20] = 0x0000000100000000ull;
     cpu.gpr[21] = 0x00000000ffffffffull;
