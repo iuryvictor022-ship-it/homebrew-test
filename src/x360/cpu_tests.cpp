@@ -229,8 +229,8 @@ bool run_cpu_smoke_tests() {
     const auto xform = [](unsigned rt, unsigned ra, unsigned rb, unsigned xo) {
         return (31u << 26u) | (rt << 21u) | (ra << 16u) | (rb << 11u) | (xo << 1u);
     };
-    if (!cpu.step(xform(10, 12, 11, 266)) || cpu.gpr[12] != 26u) return false;
-    if (!cpu.step(xform(11, 13, 10, 40)) || cpu.gpr[13] != 12u) return false;
+    if (!cpu.step(xform(12, 10, 11, 266)) || cpu.gpr[12] != 26u) return false;
+    if (!cpu.step(xform(13, 11, 10, 40)) || cpu.gpr[13] != 12u) return false;
     if (!cpu.step(xform(10, 14, 11, 28)) || cpu.gpr[14] != 3u) return false;
     if (!cpu.step(xform(10, 15, 11, 444)) || cpu.gpr[15] != 23u) return false;
     if (!cpu.step(xform(10, 16, 11, 316)) || cpu.gpr[16] != 20u) return false;
@@ -282,13 +282,13 @@ bool run_cpu_smoke_tests() {
     cpu.xer = 0u;
     cpu.gpr[10] = 0x7fffffffffffffffull;
     cpu.gpr[11] = 1u;
-    if (!cpu.step(xform(10, 12, 11, 778) | 1u) ||
+    if (!cpu.step(xform(12, 10, 11, 778) | 1u) ||
         cpu.gpr[12] != 0x8000000000000000ull ||
         (cpu.xer & 0xc0000000u) != 0xc0000000u ||
         ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
     // A subsequent non-overflowing addo clears OV but keeps SO sticky.
     cpu.gpr[10] = 1u; cpu.gpr[11] = 1u;
-    if (!cpu.step(xform(10, 12, 11, 778) | 1u) ||
+    if (!cpu.step(xform(12, 10, 11, 778) | 1u) ||
         cpu.gpr[12] != 2u || (cpu.xer & 0xc0000000u) != 0x80000000u ||
         ((cpu.cr >> 28u) & 0xfu) != 5u) return false;
 
@@ -296,7 +296,7 @@ bool run_cpu_smoke_tests() {
     cpu.xer = 0u;
     cpu.gpr[10] = 0xffffffffffffffffull;
     cpu.gpr[11] = 0x7fffffffffffffffull;
-    if (!cpu.step(xform(10, 12, 11, 552) | 1u) ||
+    if (!cpu.step(xform(12, 10, 11, 552) | 1u) ||
         cpu.gpr[12] != 0x8000000000000000ull ||
         (cpu.xer & 0xc0000000u) != 0xc0000000u ||
         ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
@@ -305,38 +305,50 @@ bool run_cpu_smoke_tests() {
     cpu.xer = 0u;
     cpu.gpr[10] = 0xffffffffffffffffull;
     cpu.gpr[11] = 1u;
-    if (!cpu.step(xform(10, 12, 11, 10)) || cpu.gpr[12] != 0u ||
+    if (!cpu.step(xform(12, 10, 11, 10)) || cpu.gpr[12] != 0u ||
         (cpu.xer & 0x20000000u) == 0u) return false;
     cpu.gpr[10] = 10u; cpu.gpr[11] = 7u;
-    if (!cpu.step(xform(10, 12, 11, 10)) || cpu.gpr[12] != 17u ||
+    if (!cpu.step(xform(12, 10, 11, 10)) || cpu.gpr[12] != 17u ||
         (cpu.xer & 0x20000000u) != 0u) return false;
 
     // subfc sets CA when RB >= RA and clears it when an unsigned borrow occurs.
     cpu.gpr[10] = 3u; cpu.gpr[11] = 5u;
-    if (!cpu.step(xform(10, 12, 11, 8)) || cpu.gpr[12] != 2u ||
+    if (!cpu.step(xform(12, 10, 11, 8)) || cpu.gpr[12] != 2u ||
         (cpu.xer & 0x20000000u) == 0u) return false;
     cpu.gpr[10] = 5u; cpu.gpr[11] = 3u;
-    if (!cpu.step(xform(10, 12, 11, 8)) ||
+    if (!cpu.step(xform(12, 10, 11, 8)) ||
         cpu.gpr[12] != 0xfffffffffffffffeull ||
         (cpu.xer & 0x20000000u) != 0u) return false;
 
     // addze adds XER[CA]; addme adds XER[CA] - 1. Both refresh CA.
     cpu.xer = 0x20000000u;
     cpu.gpr[10] = 0xffffffffffffffffull;
-    if (!cpu.step(xform(10, 12, 0, 202)) || cpu.gpr[12] != 0u ||
+    if (!cpu.step(xform(12, 10, 0, 202)) || cpu.gpr[12] != 0u ||
         (cpu.xer & 0x20000000u) == 0u) return false;
     cpu.gpr[10] = 5u;
-    if (!cpu.step(xform(10, 12, 0, 202)) || cpu.gpr[12] != 6u ||
+    if (!cpu.step(xform(12, 10, 0, 202)) || cpu.gpr[12] != 6u ||
         (cpu.xer & 0x20000000u) != 0u) return false;
     cpu.xer = 0u; cpu.gpr[10] = 0u;
-    if (!cpu.step(xform(10, 12, 0, 234)) ||
+    if (!cpu.step(xform(12, 10, 0, 234)) ||
         cpu.gpr[12] != 0xffffffffffffffffull ||
         (cpu.xer & 0x20000000u) != 0u) return false;
     cpu.xer = 0x20000000u;
-    if (!cpu.step(xform(10, 12, 0, 234)) || cpu.gpr[12] != 0u ||
+    if (!cpu.step(xform(12, 10, 0, 234)) || cpu.gpr[12] != 0u ||
+        (cpu.xer & 0x20000000u) != 0u) return false;
+    cpu.xer = 0u; cpu.gpr[10] = 5u;
+    if (!cpu.step(xform(12, 10, 0, 234)) || cpu.gpr[12] != 4u ||
+        (cpu.xer & 0x20000000u) == 0u) return false;
+    // subfze and subfme extend subtraction using the incoming CA.
+    cpu.xer = 0u; cpu.gpr[10] = 5u;
+    if (!cpu.step(xform(12, 10, 0, 200)) ||
+        cpu.gpr[12] != 0xfffffffffffffffaull ||
+        (cpu.xer & 0x20000000u) != 0u) return false;
+    cpu.xer = 0x20000000u; cpu.gpr[10] = 0u;
+    if (!cpu.step(xform(12, 10, 0, 200)) || cpu.gpr[12] != 0u ||
         (cpu.xer & 0x20000000u) == 0u) return false;
     cpu.xer = 0u; cpu.gpr[10] = 5u;
-    if (!cpu.step(xform(10, 12, 0, 234)) || cpu.gpr[12] != 4u ||
+    if (!cpu.step(xform(12, 10, 0, 232)) ||
+        cpu.gpr[12] != 0xfffffffffffffff9ull ||
         (cpu.xer & 0x20000000u) == 0u) return false;
 
     // cntlzd counts leading zero bits across the complete 64-bit register.
