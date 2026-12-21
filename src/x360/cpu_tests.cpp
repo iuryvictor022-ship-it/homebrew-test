@@ -84,6 +84,31 @@ bool run_cpu_smoke_tests() {
         }
     }
 
+    // Execute a tiny program fetched from guest RAM, then stop on its invalid word.
+    PpcCpu program_cpu;
+    program_cpu.memory = GuestMemory(12u);
+    const std::uint32_t addi_r1_5 = (14u << 26u) | (1u << 21u) | 5u;
+    const std::uint32_t addi_r2_r1_3 = (14u << 26u) | (2u << 21u) |
+                                       (1u << 16u) | 3u;
+    if (program_cpu.memory.write32_checked(0u, addi_r1_5) != MemoryAccessResult::Success ||
+        program_cpu.memory.write32_checked(4u, addi_r2_r1_3) != MemoryAccessResult::Success ||
+        program_cpu.memory.write32_checked(8u, 0u) != MemoryAccessResult::Success)
+        X360_TEST_FAIL();
+    std::size_t program_steps = 99u;
+    if (program_cpu.run_steps(0u, program_steps) != StepResult::Executed ||
+        program_steps != 0u || program_cpu.pc != 0u) X360_TEST_FAIL();
+    if (program_cpu.run_steps(4u, program_steps) != StepResult::InvalidInstruction ||
+        program_steps != 2u || program_cpu.pc != 8u ||
+        program_cpu.gpr[1] != 5u || program_cpu.gpr[2] != 8u)
+        X360_TEST_FAIL();
+
+    // Fetch faults must preserve the PC and report zero completed instructions.
+    program_cpu.pc = 12u;
+    program_steps = 99u;
+    if (program_cpu.run_steps(1u, program_steps) != StepResult::MemoryOutOfBounds ||
+        program_steps != 0u || program_cpu.pc != 12u)
+        X360_TEST_FAIL();
+
     PpcCpu cpu;
     // Detailed step results keep invalid instructions separate from memory faults.
     if (cpu.step_detailed(0u) != StepResult::InvalidInstruction) X360_TEST_FAIL();
