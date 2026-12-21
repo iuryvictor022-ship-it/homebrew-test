@@ -172,6 +172,14 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
 
     if (opcode == 19u) { // selected XL-form condition-register and branch instructions
         const unsigned xo = (instruction >> 1u) & 0x3ffu;
+        if (xo == 150u) { // isync: instruction-stream synchronization barrier
+            if ((instruction & 0x03fff801u) != 0u)
+                return StepResult::InvalidForm;
+            // The current interpreter executes one guest instruction at a time.
+            // A future translated/block or multicore backend must enforce the barrier.
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         if (xo == 33u || xo == 129u || xo == 193u || xo == 225u ||
             xo == 257u || xo == 289u || xo == 417u || xo == 449u) {
             // CR logical instructions: crnor, crandc, crxor, crnand,
