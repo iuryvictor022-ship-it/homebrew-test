@@ -8,9 +8,11 @@ bool run_cpu_smoke_tests() {
     PpcCpu cpu;
     // Detailed step results keep invalid instructions separate from memory faults.
     if (cpu.step_detailed(0u) != StepResult::InvalidInstruction) return false;
-    const std::uint32_t bad_lwz = (32u << 26u) | (1u << 21u) | 0x0010u;
+    cpu.gpr[2] = 0x00100000u;
+    const std::uint32_t bad_lwz = (32u << 26u) | (1u << 21u) | (2u << 16u);
     if (cpu.step_detailed(bad_lwz) != StepResult::MemoryOutOfBounds) return false;
-    const std::uint32_t misaligned_lwz = (32u << 26u) | (1u << 21u) | 1u;
+    cpu.gpr[2] = 0u;
+    const std::uint32_t misaligned_lwz = (32u << 26u) | (1u << 21u) | (2u << 16u) | 1u;
     if (cpu.step_detailed(misaligned_lwz) != StepResult::MemoryMisaligned) return false;
     const std::uint32_t unsupported_cmpl = (31u << 26u) | (1u << 21u) |
                                            (2u << 16u) | (32u << 1u) |
