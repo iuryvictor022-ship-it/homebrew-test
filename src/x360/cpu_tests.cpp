@@ -516,19 +516,19 @@ bool run_cpu_smoke_tests() {
     // sraw must set CA when any one bit is shifted out, including all
     // 32 source bits when the shift amount is 32 or greater.
     cpu.xer = 0u; cpu.gpr[10] = 0xffffffffu; cpu.gpr[11] = 32u;
-    if (!cpu.step(xform(12, 10, 11, 792)) ||
+    if (!cpu.step(xform(10, 12, 11, 792)) ||
         cpu.gpr[12] != 0xffffffffffffffffull ||
         (cpu.xer & 0x20000000u) == 0u) X360_TEST_FAIL();
     cpu.gpr[10] = 0x80000000u; cpu.gpr[11] = 63u;
-    if (!cpu.step(xform(12, 10, 11, 792)) ||
+    if (!cpu.step(xform(10, 12, 11, 792)) ||
         cpu.gpr[12] != 0xffffffffffffffffull ||
         (cpu.xer & 0x20000000u) == 0u) X360_TEST_FAIL();
     cpu.gpr[10] = 0x80000000u; cpu.gpr[11] = 32u;
-    if (!cpu.step(xform(12, 10, 11, 792)) ||
+    if (!cpu.step(xform(10, 12, 11, 792)) ||
         cpu.gpr[12] != 0xffffffffffffffffull ||
         (cpu.xer & 0x20000000u) == 0u) X360_TEST_FAIL();
     cpu.gpr[10] = 0x7fffffffu; cpu.gpr[11] = 32u;
-    if (!cpu.step(xform(12, 10, 11, 792)) ||
+    if (!cpu.step(xform(10, 12, 11, 792)) ||
         cpu.gpr[12] != 0u || (cpu.xer & 0x20000000u) != 0u)
         X360_TEST_FAIL();
 
