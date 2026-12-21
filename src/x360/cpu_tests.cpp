@@ -1106,6 +1106,37 @@ bool run_cpu_smoke_tests() {
         cpu.step_detailed(make_spr(467u, 11u, 7u) | 1u) != StepResult::InvalidForm ||
         cpu.pc != spr_fault_pc || cpu.xer != spr_fault_xer) X360_TEST_FAIL();
 
+    // Indexed lwzx/lwzux and lbzx/lbzux use RA+RB and commit update RA
+    // only after a successful access.
+    PpcCpu indexed_cpu;
+    indexed_cpu.gpr[3] = 0x100u; indexed_cpu.gpr[4] = 4u;
+    indexed_cpu.gpr[5] = 0xfeedfaceu;
+    if (!indexed_cpu.memory.write32(0x104u, 0x89abcdefu)) X360_TEST_FAIL();
+    const auto make_indexed = [](unsigned rt, unsigned ra, unsigned rb, unsigned xo) {
+        return (31u << 26u) | (rt << 21u) | (ra << 16u) | (rb << 11u) | (xo << 1u);
+    };
+    if (indexed_cpu.step_detailed(make_indexed(5u, 3u, 4u, 23u)) != StepResult::Executed ||
+        indexed_cpu.gpr[5] != 0x89abcdefu || indexed_cpu.gpr[3] != 0x100u ||
+        indexed_cpu.pc != 4u) X360_TEST_FAIL();
+    if (indexed_cpu.step_detailed(make_indexed(5u, 3u, 4u, 55u)) != StepResult::Executed ||
+        indexed_cpu.gpr[5] != 0x89abcdefu || indexed_cpu.gpr[3] != 0x104u ||
+        indexed_cpu.pc != 8u) X360_TEST_FAIL();
+    indexed_cpu.gpr[3] = 0x100u; indexed_cpu.gpr[4] = 1u;
+    if (!indexed_cpu.memory.write8(0x101u, 0x7au)) X360_TEST_FAIL();
+    if (indexed_cpu.step_detailed(make_indexed(6u, 3u, 4u, 87u)) != StepResult::Executed ||
+        indexed_cpu.gpr[6] != 0x7au || indexed_cpu.gpr[3] != 0x100u) X360_TEST_FAIL();
+    if (indexed_cpu.step_detailed(make_indexed(6u, 3u, 4u, 119u)) != StepResult::Executed ||
+        indexed_cpu.gpr[6] != 0x7au || indexed_cpu.gpr[3] != 0x101u) X360_TEST_FAIL();
+    // Faults and invalid update forms must preserve destination/base/PC.
+    indexed_cpu.gpr[3] = 0x100000u; indexed_cpu.gpr[4] = 0u;
+    indexed_cpu.gpr[6] = 0x1234u;
+    const auto indexed_fault_pc = indexed_cpu.pc;
+    if (indexed_cpu.step_detailed(make_indexed(6u, 3u, 4u, 55u)) != StepResult::MemoryOutOfBounds ||
+        indexed_cpu.gpr[3] != 0x100000u || indexed_cpu.gpr[6] != 0x1234u ||
+        indexed_cpu.pc != indexed_fault_pc) X360_TEST_FAIL();
+    if (indexed_cpu.step_detailed(make_indexed(3u, 3u, 4u, 55u)) != StepResult::InvalidForm ||
+        indexed_cpu.gpr[3] != 0x100000u || indexed_cpu.pc != indexed_fault_pc) X360_TEST_FAIL();
+
     PpcCpu fetch_cpu;
     const std::uint32_t addi_r3_42 = (14u << 26u) | (3u << 21u) | 42u;
     if (!fetch_cpu.memory.write32(0u, addi_r3_42) ||
