@@ -474,6 +474,29 @@ bool run_cpu_smoke_tests() {
     if (cpu.step_detailed((45u << 26u) | (9u << 21u) | (3u << 16u)) !=
             StepResult::MemoryOutOfBounds ||
         cpu.gpr[3] != 0x100000u || cpu.pc != sthu_fault_pc) X360_TEST_FAIL();
+    // lmw/stmw transfer a consecutive range of GPRs in big-endian words.
+    for (unsigned reg = 28u; reg < 32u; ++reg)
+        cpu.gpr[reg] = 0x10203040u + (reg - 28u);
+    if (cpu.step_detailed((47u << 26u) | (28u << 21u) | 0x180u) !=
+            StepResult::Executed) X360_TEST_FAIL();
+    for (unsigned reg = 28u; reg < 32u; ++reg) cpu.gpr[reg] = 0u;
+    if (cpu.step_detailed((46u << 26u) | (28u << 21u) | 0x180u) !=
+            StepResult::Executed) X360_TEST_FAIL();
+    for (unsigned reg = 28u; reg < 32u; ++reg)
+        if (cpu.gpr[reg] != 0x10203040u + (reg - 28u)) X360_TEST_FAIL();
+    const auto multiple_fault_pc = cpu.pc;
+    cpu.gpr[3] = 0x181u;
+    if (cpu.step_detailed((46u << 26u) | (28u << 21u) | (3u << 16u)) !=
+            StepResult::MemoryMisaligned || cpu.pc != multiple_fault_pc) X360_TEST_FAIL();
+    cpu.gpr[3] = 0xffff0u;
+    cpu.gpr[28] = 0xabcdef01u;
+    if (cpu.step_detailed((47u << 26u) | (28u << 21u) | (3u << 16u)) !=
+            StepResult::MemoryOutOfBounds ||
+        cpu.gpr[28] != 0xabcdef01u || cpu.pc != multiple_fault_pc) X360_TEST_FAIL();
+    cpu.gpr[28] = 0x55667788u;
+    if (cpu.step_detailed((46u << 26u) | (28u << 21u) | (3u << 16u)) !=
+            StepResult::MemoryOutOfBounds ||
+        cpu.gpr[28] != 0x55667788u || cpu.pc != multiple_fault_pc) X360_TEST_FAIL();
     const std::uint32_t branch_pc = static_cast<std::uint32_t>(cpu.pc);
     if (!cpu.step((18u << 26u) | 9u) || cpu.pc != branch_pc + 8u || cpu.lr != branch_pc + 4u) X360_TEST_FAIL();
     // X-form integer arithmetic and logical instructions.
