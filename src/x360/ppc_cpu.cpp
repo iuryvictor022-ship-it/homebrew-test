@@ -167,6 +167,7 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         const unsigned rb = (instruction >> 11u) & 31u;
         const bool record = (instruction & 1u) != 0u;
         std::uint64_t result = 0;
+        bool arithmetic_destination = false;
         switch (xo) {
         case 75: { // mulhw: upper 32 bits of signed word product
             if ((instruction & (1u << 10u)) != 0u) return StepResult::InvalidForm;
