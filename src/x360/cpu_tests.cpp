@@ -1085,6 +1085,14 @@ bool run_cpu_smoke_tests() {
     if (run_cpu.run_steps(0u, executed_steps) != StepResult::Executed ||
         executed_steps != 0u || run_cpu.pc != 8u) X360_TEST_FAIL();
 
+    // A self-branch with LK exercises the run budget without allowing an infinite loop.
+    PpcCpu branch_budget_cpu;
+    const std::uint32_t branch_to_self_link = (18u << 26u) | 1u;
+    if (!branch_budget_cpu.memory.write32(0u, branch_to_self_link)) X360_TEST_FAIL();
+    if (branch_budget_cpu.run_steps(5u, executed_steps) != StepResult::Executed ||
+        executed_steps != 5u || branch_budget_cpu.pc != 0u ||
+        branch_budget_cpu.lr != 4u) X360_TEST_FAIL();
+
     fetch_cpu.pc = 2u;
     if (fetch_cpu.step_from_memory() != StepResult::MemoryMisaligned ||
         fetch_cpu.pc != 2u) X360_TEST_FAIL();
