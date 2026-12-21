@@ -135,8 +135,20 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         return true;
     };
 
-    if (opcode == 19u) { // selected XL-form branch instructions
+    if (opcode == 19u) { // selected XL-form condition-register and branch instructions
         const unsigned xo = (instruction >> 1u) & 0x3ffu;
+        if (xo == 0u) { // mcrf: copy one CR field to another
+            if ((instruction & 0x0003f801u) != 0u)
+                return StepResult::InvalidForm;
+            const unsigned bf = (instruction >> 23u) & 7u;
+            const unsigned bfa = (instruction >> 18u) & 7u;
+            const unsigned source_shift = 28u - bfa * 4u;
+            const unsigned target_shift = 28u - bf * 4u;
+            const std::uint32_t nibble = (cr >> source_shift) & 0xfu;
+            cr = (cr & ~(0xfu << target_shift)) | (nibble << target_shift);
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         if (xo != 16u && xo != 528u) return StepResult::InvalidInstruction; // bclr / bcctr subset
         // XL-form branch bits 13-15 are reserved; BH occupies bits 11-12.
         if ((instruction & 0x0000e000u) != 0u) return StepResult::InvalidForm;
