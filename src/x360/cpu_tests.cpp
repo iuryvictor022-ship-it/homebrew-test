@@ -1137,6 +1137,27 @@ bool run_cpu_smoke_tests() {
         cpu.cr != 0x76543210u || cpu.xer != 0x60000000u ||
         cpu.pc != mcrxr_fault_pc) X360_TEST_FAIL();
 
+    // sync/lwsync/ptesync and eieio are ordered no-ops in the current
+    // single-threaded interpreter; reserved encodings must still be rejected.
+    for (unsigned level = 0u; level <= 2u; ++level) {
+        const std::uint32_t sync = (31u << 26u) | (level << 21u) | (598u << 1u);
+        cpu.pc = 0x7f08u; cpu.cr = 0x13579bdfu; cpu.xer = 0x60000000u;
+        if (!cpu.step(sync) || cpu.pc != 0x7f0cu ||
+            cpu.cr != 0x13579bdfu || cpu.xer != 0x60000000u) X360_TEST_FAIL();
+    }
+    const std::uint32_t invalid_sync =
+        (31u << 26u) | (3u << 21u) | (598u << 1u);
+    cpu.pc = 0x7f08u;
+    if (cpu.step_detailed(invalid_sync) != StepResult::InvalidForm ||
+        cpu.pc != 0x7f08u) X360_TEST_FAIL();
+    const std::uint32_t eieio = (31u << 26u) | (854u << 1u);
+    cpu.pc = 0x7f08u; cpu.gpr[3] = 0xabcdefu;
+    if (!cpu.step(eieio) || cpu.pc != 0x7f0cu || cpu.gpr[3] != 0xabcdefu)
+        X360_TEST_FAIL();
+    const auto eieio_fault_pc = cpu.pc;
+    if (cpu.step_detailed(eieio | (1u << 16u)) != StepResult::InvalidForm ||
+        cpu.pc != eieio_fault_pc) X360_TEST_FAIL();
+
     // isync advances the instruction stream without mutating architectural data state.
     const std::uint32_t isync = (19u << 26u) | (150u << 1u);
     cpu.pc = 0x7f10u; cpu.cr = 0x89abcdefu; cpu.xer = 0xe0000000u;
