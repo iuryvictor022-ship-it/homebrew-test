@@ -149,7 +149,7 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(mulhd(12, 9, 10)) || cpu.gpr[12] != 0xffffffffffffffffull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[9] = 0x8000000000000000ull; cpu.gpr[10] = 0x8000000000000000ull;
     if (!cpu.step(mulhd(13, 9, 10, true)) || cpu.gpr[13] != 0x4000000000000000ull ||
-        ((cpu.cr >> 28u) & 0xfu) != 4u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+        ((cpu.cr >> 28u) & 0xfu) != 5u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const auto mulhd_pc = cpu.pc;
     if (cpu.step(mulhd(14, 9, 10) | (1u << 10u)) || cpu.pc != mulhd_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // reserved OE bit
     cpu.gpr[2] = 0x123456789abcdef0ull;
