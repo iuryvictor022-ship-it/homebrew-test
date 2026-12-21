@@ -52,6 +52,19 @@ bool PpcCpu::step(std::uint32_t instruction) {
     const std::uint64_t base = ra == 0 ? 0 : gpr[ra];
     const std::uint64_t next_pc = pc + 4u;
 
+    if (opcode == 31u) { // selected X-form integer operations, Rc=0 only
+        const unsigned rb = (instruction >> 11u) & 31u;
+        const unsigned xo = (instruction >> 1u) & 0x3ffu;
+        switch (xo) {
+        case 40:  gpr[ra] = gpr[rb] - gpr[rt_rs]; pc = next_pc; return true; // subf
+        case 266: gpr[ra] = gpr[rt_rs] + gpr[rb]; pc = next_pc; return true; // add
+        case 28:  gpr[ra] = gpr[rt_rs] & gpr[rb]; pc = next_pc; return true; // and
+        case 444: gpr[ra] = gpr[rt_rs] | gpr[rb]; pc = next_pc; return true; // or
+        case 316: gpr[ra] = gpr[rt_rs] ^ gpr[rb]; pc = next_pc; return true; // xor
+        default: return false;
+        }
+    }
+
     switch (opcode) {
     case 14: // addi
         gpr[rt_rs] = base + static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int16_t>(immediate)));
