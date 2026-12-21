@@ -311,6 +311,21 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(xform(12, 10, 11, 10)) || cpu.gpr[12] != 17u ||
         (cpu.xer & 0x20000000u) != 0u) return false;
 
+    // adde/subfe add the incoming carry to their register arithmetic.
+    cpu.xer = 0x20000000u; cpu.gpr[10] = 0xffffffffffffffffull; cpu.gpr[11] = 0u;
+    if (!cpu.step(xform(12, 10, 11, 138)) || cpu.gpr[12] != 0u ||
+        (cpu.xer & 0x20000000u) == 0u) return false;
+    cpu.xer = 0u; cpu.gpr[10] = 5u; cpu.gpr[11] = 7u;
+    if (!cpu.step(xform(12, 10, 11, 138)) || cpu.gpr[12] != 12u ||
+        (cpu.xer & 0x20000000u) != 0u) return false;
+    cpu.xer = 0x20000000u; cpu.gpr[10] = 3u; cpu.gpr[11] = 5u;
+    if (!cpu.step(xform(12, 10, 11, 136)) || cpu.gpr[12] != 2u ||
+        (cpu.xer & 0x20000000u) == 0u) return false;
+    cpu.xer = 0u; cpu.gpr[10] = 5u; cpu.gpr[11] = 3u;
+    if (!cpu.step(xform(12, 10, 11, 136)) ||
+        cpu.gpr[12] != 0xfffffffffffffffdull ||
+        (cpu.xer & 0x20000000u) == 0u) return false;
+
     // subfc sets CA when RB >= RA and clears it when an unsigned borrow occurs.
     cpu.gpr[10] = 3u; cpu.gpr[11] = 5u;
     if (!cpu.step(xform(12, 10, 11, 8)) || cpu.gpr[12] != 2u ||
