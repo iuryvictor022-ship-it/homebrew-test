@@ -843,6 +843,22 @@ bool run_cpu_smoke_tests() {
         cpu.pc != invalid_xl_pc || cpu.lr != invalid_xl_lr ||
         cpu.ctr != invalid_xl_ctr || cpu.cr != invalid_xl_cr) X360_TEST_FAIL();
 
+    // mfcr and mtcrf transfer the condition register and selected CR fields.
+    const auto make_cr_transfer = [](unsigned xo, unsigned rt, unsigned mask) {
+        return (31u << 26u) | (rt << 21u) | (mask << 12u) | (xo << 1u);
+    };
+    cpu.pc = 0x7f00u; cpu.cr = 0x9abcdef0u;
+    if (!cpu.step(make_cr_transfer(19u, 4u, 0u)) ||
+        cpu.gpr[4] != 0x9abcdef0u || cpu.pc != 0x7f04u) X360_TEST_FAIL();
+    cpu.cr = 0x12345678u; cpu.gpr[5] = 0xaabbccddu;
+    if (!cpu.step(make_cr_transfer(144u, 5u, 0x90u)) ||
+        cpu.cr != 0xa234c678u || cpu.pc != 0x7f08u) X360_TEST_FAIL();
+    const auto cr_fault_pc = cpu.pc;
+    const auto cr_fault_value = cpu.cr;
+    if (cpu.step_detailed(make_cr_transfer(19u, 4u, 1u)) != StepResult::InvalidForm ||
+        cpu.step_detailed(make_cr_transfer(144u, 5u, 0x80u) | 1u) != StepResult::InvalidForm ||
+        cpu.pc != cr_fault_pc || cpu.cr != cr_fault_value) X360_TEST_FAIL();
+
     // mfspr/mtspr expose the supported XER, LR and CTR state.
     const auto make_spr = [](unsigned xo, unsigned rt, unsigned spr) {
         return (31u << 26u) | (rt << 21u) |
