@@ -14,6 +14,14 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step((32u << 26u) | (7u << 21u) | 0x100u) || cpu.gpr[7] != 0x12345678u) return false;
     if (!cpu.step((38u << 26u) | (6u << 21u) | 0x104u)) return false;
     if (!cpu.step((34u << 26u) | (8u << 21u) | 0x104u) || cpu.gpr[8] != 0x78u) return false;
+    // Halfword loads/stores use big-endian order and distinguish zero/sign extension.
+    cpu.gpr[9] = 0x000080feu;
+    if (!cpu.step((44u << 26u) | (9u << 21u) | 0x108u)) return false; // sth
+    if (!cpu.step((40u << 26u) | (10u << 21u) | 0x108u) || cpu.gpr[10] != 0x80feu) return false; // lhz
+    if (!cpu.step((42u << 26u) | (11u << 21u) | 0x108u) ||
+        cpu.gpr[11] != 0xffffffffffff80feull) return false; // lha
+    const auto halfword_pc = cpu.pc;
+    if (cpu.step((40u << 26u) | (12u << 21u) | 0x109u) || cpu.pc != halfword_pc) return false;
     const auto pc_before_fault = cpu.pc;
     if (cpu.step((32u << 26u) | (9u << 21u) | 0xffffu) || cpu.pc != pc_before_fault) return false;
     const std::uint32_t branch_pc = static_cast<std::uint32_t>(cpu.pc);
