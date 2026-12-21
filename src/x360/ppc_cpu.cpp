@@ -293,43 +293,75 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         }
         case 40:  result = gpr[rb] - gpr[ra]; arithmetic_destination = true; break; // subf: RT = RB - RA
         case 266: result = gpr[ra] + gpr[rb]; arithmetic_destination = true; break; // add: RT = RA + RB
-        case 200: { // subfze: RT = ~RA + XER[CA]
+        case 200: case 712: { // subfze / subfzeo: RT = ~RA + XER[CA]
             if (rb != 0u) return StepResult::InvalidForm;
             const bool carry_in = (xer & 0x20000000u) != 0u;
             const std::uint64_t lhs = ~gpr[ra];
             result = lhs + (carry_in ? 1u : 0u);
             xer = (xer & ~0x20000000u) |
                   ((carry_in && lhs == ~std::uint64_t{0}) ? 0x20000000u : 0u);
+            if (xo == 712u) {
+                const __int128 signed_total =
+                    static_cast<__int128>(static_cast<std::int64_t>(lhs)) +
+                    static_cast<__int128>(carry_in ? 1 : 0);
+                const bool overflow = signed_total > INT64_MAX || signed_total < INT64_MIN;
+                xer = (xer & ~XER_OV) | (overflow ? XER_OV : 0u);
+                if (overflow) xer |= XER_SO;
+            }
             arithmetic_destination = true;
             break;
         }
-        case 202: { // addze: RT = RA + XER[CA]
+        case 202: case 714: { // addze / addzeo: RT = RA + XER[CA]
             if (rb != 0u) return StepResult::InvalidForm;
             const std::uint64_t lhs = gpr[ra];
             const std::uint64_t carry_in = (xer & 0x20000000u) != 0u ? 1u : 0u;
             result = lhs + carry_in;
             xer = (xer & ~0x20000000u) |
                   (carry_in != 0u && result == 0u ? 0x20000000u : 0u);
+            if (xo == 714u) {
+                const __int128 signed_total =
+                    static_cast<__int128>(static_cast<std::int64_t>(lhs)) +
+                    static_cast<__int128>(carry_in);
+                const bool overflow = signed_total > INT64_MAX || signed_total < INT64_MIN;
+                xer = (xer & ~XER_OV) | (overflow ? XER_OV : 0u);
+                if (overflow) xer |= XER_SO;
+            }
             arithmetic_destination = true;
             break;
         }
-        case 232: { // subfme: RT = ~RA + XER[CA] - 1
+        case 232: case 744: { // subfme / subfmeo: RT = ~RA + XER[CA] - 1
             if (rb != 0u) return StepResult::InvalidForm;
             const bool carry_in = (xer & 0x20000000u) != 0u;
             const std::uint64_t lhs = ~gpr[ra];
             result = lhs + (carry_in ? 0u : ~std::uint64_t{0});
             xer = (xer & ~0x20000000u) |
                   ((!carry_in && lhs != 0u) ? 0x20000000u : 0u);
+            if (xo == 744u) {
+                const __int128 signed_total =
+                    static_cast<__int128>(static_cast<std::int64_t>(lhs)) +
+                    static_cast<__int128>(carry_in ? 0 : -1);
+                const bool overflow = signed_total > INT64_MAX || signed_total < INT64_MIN;
+                xer = (xer & ~XER_OV) | (overflow ? XER_OV : 0u);
+                if (overflow) xer |= XER_SO;
+            }
             arithmetic_destination = true;
             break;
         }
-        case 234: { // addme: RT = RA + XER[CA] - 1
+        case 234: case 746: { // addme / addmeo: RT = RA + XER[CA] - 1
             if (rb != 0u) return StepResult::InvalidForm;
             const std::uint64_t lhs = gpr[ra];
             const bool carry_in = (xer & 0x20000000u) != 0u;
             result = lhs + (carry_in ? 0u : ~std::uint64_t{0});
             xer = (xer & ~0x20000000u) |
                   ((!carry_in && lhs != 0u) ? 0x20000000u : 0u);
+            if (xo == 746u) {
+                const __int128 signed_total =
+                    static_cast<__int128>(static_cast<std::int64_t>(lhs)) +
+                    static_cast<__int128>(carry_in ? 0 : -1);
+                const bool overflow = signed_total > INT64_MAX || signed_total < INT64_MIN;
+                xer = (xer & ~XER_OV) | (overflow ? XER_OV : 0u);
+                if (overflow) xer |= XER_SO;
+            }
             arithmetic_destination = true;
             break;
         }
