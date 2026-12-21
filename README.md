@@ -68,3 +68,5 @@ The clean-room PowerPC interpreter also includes a limited word-shift subset (`s
 The interpreter also includes the selected sign-extension operations `extsb`, `extsh`, and `extsw`, including the record-form CR0 update. This remains partial instruction coverage, not a complete Xenon CPU implementation.
 
 The partial PowerPC subset also covers `sld` and `srd` doubleword logical shifts. Shift amounts outside the supported low-five-bit range produce zero as specified by these instruction forms. It also includes `srad`, a 64-bit arithmetic right shift with sign extension and partial XER[CA] recording.
+
+Additional memory regression tests verify that `stb` truncates to the low byte without changing adjacent memory, byte accesses permit unaligned addresses, `lbz` clears all upper GPR bits, and `sth` writes the low halfword in big-endian byte order with a matching `lhz` readback.
