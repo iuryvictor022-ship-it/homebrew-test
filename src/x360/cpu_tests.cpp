@@ -719,6 +719,21 @@ bool run_cpu_smoke_tests() {
     const std::uint32_t invalid_bcctr = (19u << 26u) | (528u << 1u);
     if (cpu.step(invalid_bcctr) || cpu.pc != bcctr_pc) return false;
 
+    // XL-form branch reserved bits must fault before changing LR, CTR, CR, or PC.
+    cpu.lr = 0x5678u; cpu.ctr = 0x1234u; cpu.cr = 0x89abcdefu;
+    const auto invalid_xl_pc = cpu.pc;
+    const auto invalid_xl_lr = cpu.lr;
+    const auto invalid_xl_ctr = cpu.ctr;
+    const auto invalid_xl_cr = cpu.cr;
+    const std::uint32_t invalid_bclr_reserved =
+        (19u << 26u) | (20u << 21u) | (16u << 1u) | (1u << 13u);
+    const std::uint32_t invalid_bcctr_reserved =
+        (19u << 26u) | (20u << 21u) | (528u << 1u) | (1u << 15u);
+    if (cpu.step_detailed(invalid_bclr_reserved) != StepResult::InvalidForm ||
+        cpu.step_detailed(invalid_bcctr_reserved) != StepResult::InvalidForm ||
+        cpu.pc != invalid_xl_pc || cpu.lr != invalid_xl_lr ||
+        cpu.ctr != invalid_xl_ctr || cpu.cr != invalid_xl_cr) return false;
+
     const std::array<std::uint8_t, 4> bytes{{0x38, 0x60, 0x00, 0x2a}};
     if (PpcCpu::decode_big_endian(bytes) != ((14u << 26u) | (3u << 21u) | 42u)) return false;
     const auto before = cpu.pc;
