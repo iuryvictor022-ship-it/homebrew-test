@@ -2,6 +2,7 @@
 #include "x360/ppc_cpu.hpp"
 #include "x360/xex2_header.hpp"
 #include <vector>
+#include <iostream>
 
 namespace x360 {
 bool run_cpu_smoke_tests() {
@@ -394,25 +395,21 @@ bool run_cpu_smoke_tests() {
 
     // OE forms of addze/addme/subfze/subfme update OV and sticky SO.
     cpu.xer = 0x20000000u; cpu.gpr[10] = 0x7fffffffffffffffull;
-    if (!cpu.step(xform(12, 10, 0, 714)) ||
-        cpu.gpr[12] != 0x8000000000000000ull ||
-        (cpu.xer & 0xc0000000u) != 0xc0000000u) return false; // addzeo
+    if (!cpu.step(xform(12, 10, 0, 714)) || cpu.gpr[12] != 0x8000000000000000ull ||
+        (cpu.xer & 0xc0000000u) != 0xc0000000u) { std::cerr << "addzeo failed " << std::hex << cpu.gpr[12] << " " << cpu.xer << "\n"; return false; }
     cpu.xer = 0u; cpu.gpr[10] = 0x8000000000000000ull;
-    if (!cpu.step(xform(12, 10, 0, 746)) ||
-        cpu.gpr[12] != 0x7fffffffffffffffull ||
-        (cpu.xer & 0xc0000000u) != 0xc0000000u) return false; // addmeo
+    if (!cpu.step(xform(12, 10, 0, 746)) || cpu.gpr[12] != 0x7fffffffffffffffull ||
+        (cpu.xer & 0xc0000000u) != 0xc0000000u) { std::cerr << "addmeo failed " << std::hex << cpu.gpr[12] << " " << cpu.xer << "\n"; return false; }
     cpu.xer = 0x20000000u; cpu.gpr[10] = 0x8000000000000000ull;
-    if (!cpu.step(xform(12, 10, 0, 712)) ||
-        cpu.gpr[12] != 0x8000000000000000ull ||
-        (cpu.xer & 0xc0000000u) != 0xc0000000u) return false; // subfzeo
+    if (!cpu.step(xform(12, 10, 0, 712)) || cpu.gpr[12] != 0x8000000000000000ull ||
+        (cpu.xer & 0xc0000000u) != 0xc0000000u) { std::cerr << "subfzeo failed " << std::hex << cpu.gpr[12] << " " << cpu.xer << "\n"; return false; }
     cpu.xer = 0u; cpu.gpr[10] = 0x7fffffffffffffffull;
-    if (!cpu.step(xform(12, 10, 0, 744)) ||
-        cpu.gpr[12] != 0x7fffffffffffffffll ||
-        (cpu.xer & 0xc0000000u) != 0xc0000000u) return false; // subfmeo
+    if (!cpu.step(xform(12, 10, 0, 744)) || cpu.gpr[12] != 0x7fffffffffffffffll ||
+        (cpu.xer & 0xc0000000u) != 0xc0000000u) { std::cerr << "subfmeo failed " << std::hex << cpu.gpr[12] << " " << cpu.xer << "\n"; return false; }
     // A non-overflowing OE operation clears OV but preserves sticky SO.
     cpu.xer = 0xc0000000u; cpu.gpr[10] = 4u;
-    if (!cpu.step(xform(12, 10, 0, 714)) ||
-        cpu.gpr[12] != 4u || (cpu.xer & 0xc0000000u) != 0x80000000u) return false;
+    if (!cpu.step(xform(12, 10, 0, 714)) || cpu.gpr[12] != 4u ||
+        (cpu.xer & 0xc0000000u) != 0x80000000u) { std::cerr << "addzeo clear failed " << std::hex << cpu.gpr[12] << " " << cpu.xer << "\n"; return false; }
 
     // cntlzd counts leading zero bits across the complete 64-bit register.
     cpu.gpr[10] = 0u;
