@@ -117,6 +117,9 @@ bool run_cpu_smoke_tests() {
         (cpu.xer & 0xc0000000u) != 0xc0000000u ||
         ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
 
+    // Clear sticky SO before tests that assert compare/record CR nibbles without SO.
+    cpu.xer = 0u;
+
     // Register compares target CR field 2 and preserve the other CR fields.
     cpu.gpr[20] = 3u; cpu.gpr[21] = 8u;
     const std::uint32_t cmp_reg = (31u << 26u) | (2u << 23u) |
