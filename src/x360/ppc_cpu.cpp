@@ -169,8 +169,8 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         std::uint64_t result = 0;
         switch (xo) {
         case 122: { // popcntb: count set bits independently in each source byte
-            if (rb != 0u) return StepResult::InvalidForm;
-            const std::uint64_t source = gpr[ra];
+            if (rb != 0u || record) return StepResult::InvalidForm;
+            const std::uint64_t source = gpr[rt_rs];
             for (unsigned byte = 0u; byte < 8u; ++byte) {
                 std::uint8_t value = static_cast<std::uint8_t>(source >> (byte * 8u));
                 std::uint8_t count = 0u;
@@ -180,8 +180,27 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
                 }
                 result |= static_cast<std::uint64_t>(count) << (byte * 8u);
             }
-            gpr[rt_rs] = result;
-            if (record) set_cr0_from_signed(cr, result, (xer & XER_SO) != 0u);
+            gpr[ra] = result;
+            pc = next_pc;
+            return StepResult::Executed;
+        }
+        case 378: { // popcntw: count set bits in each 32-bit word
+            if (rb != 0u || record) return StepResult::InvalidForm;
+            const std::uint64_t source = gpr[rt_rs];
+            const auto count_word = [](std::uint32_t word) {
+                unsigned count = 0u;
+                while (word != 0u) {
+                    count += word & 1u;
+                    word >>= 1u;
+                }
+                return static_cast<std::uint32_t>(count);
+            };
+            const std::uint32_t high_count =
+                count_word(static_cast<std::uint32_t>(source >> 32u));
+            const std::uint32_t low_count =
+                count_word(static_cast<std::uint32_t>(source));
+            result = (static_cast<std::uint64_t>(high_count) << 32u) | low_count;
+            gpr[ra] = result;
             pc = next_pc;
             return StepResult::Executed;
         }
