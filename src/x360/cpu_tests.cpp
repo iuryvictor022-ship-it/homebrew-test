@@ -423,16 +423,20 @@ bool run_cpu_smoke_tests() {
     std::uint8_t update_byte = 0;
     if (!cpu.memory.read8(0x133u, update_byte) || update_byte != 0x6bu) X360_TEST_FAIL();
     const auto byte_update_pc = cpu.pc;
-    cpu.gpr[3] = 0x140u; cpu.gpr[4] = 0x55u;
+    cpu.gpr[3] = 0x000fffffu; cpu.gpr[4] = 0x55u;
     if (cpu.step_detailed((35u << 26u) | (4u << 21u) | (3u << 16u) | 1u) !=
             StepResult::MemoryOutOfBounds ||
-        cpu.gpr[3] != 0x140u || cpu.gpr[4] != 0x55u || cpu.pc != byte_update_pc) X360_TEST_FAIL();
+        cpu.gpr[3] != 0x000fffffu || cpu.gpr[4] != 0x55u || cpu.pc != byte_update_pc) X360_TEST_FAIL();
     if (cpu.step_detailed((35u << 26u) | (3u << 21u) | (3u << 16u)) !=
             StepResult::InvalidForm ||
         cpu.gpr[3] != 0x140u || cpu.pc != byte_update_pc) X360_TEST_FAIL();
     if (cpu.step_detailed((39u << 26u) | (5u << 21u) | 1u) !=
             StepResult::InvalidForm || cpu.gpr[3] != 0x140u ||
         cpu.pc != byte_update_pc) X360_TEST_FAIL();
+    cpu.gpr[5] = 0x77u;
+    if (cpu.step_detailed((39u << 26u) | (5u << 21u) | (3u << 16u) | 1u) !=
+            StepResult::MemoryOutOfBounds ||
+        cpu.gpr[3] != 0x000fffffu || cpu.pc != byte_update_pc) X360_TEST_FAIL();
     // Byte stores truncate to eight bits, preserve adjacent bytes, and allow unaligned addresses.
     cpu.gpr[9] = 0x123456789abcdef0ull;
     if (!cpu.step((38u << 26u) | (9u << 21u) | 0x113u)) X360_TEST_FAIL(); // stb
