@@ -242,14 +242,17 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
     case 40: { // lhz
         std::uint16_t value = 0;
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
-        if (memory.read16_checked(address, value) == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
-        if (memory.read16_checked(address, value) == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
+        const auto access = memory.read16_checked(address, value);
+        if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+        if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
         gpr[rt_rs] = value; pc = next_pc; return StepResult::Executed;
     }
     case 42: { // lha
         std::uint16_t value = 0;
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
-        if (!memory.read16(address, value)) return StepResult::InvalidInstruction;
+        const auto access = memory.read16_checked(address, value);
+        if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+        if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
         gpr[rt_rs] = static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int16_t>(value)));
         pc = next_pc; return StepResult::Executed;
     }
@@ -283,7 +286,9 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
     case 32: { // lwz
         std::uint32_t value = 0;
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
-        if (!memory.read32(address, value)) return StepResult::InvalidInstruction;
+        const auto access = memory.read32_checked(address, value);
+        if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+        if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
         gpr[rt_rs] = value; pc = next_pc; return StepResult::Executed;
     }
     case 34: { // lbz
@@ -294,7 +299,9 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
     }
     case 36: { // stw
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
-        if (!memory.write32(address, static_cast<std::uint32_t>(gpr[rt_rs]))) return StepResult::InvalidInstruction;
+        const auto access = memory.write32_checked(address, static_cast<std::uint32_t>(gpr[rt_rs]));
+        if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+        if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
         pc = next_pc; return StepResult::Executed;
     }
     case 38: { // stb
