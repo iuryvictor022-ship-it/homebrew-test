@@ -210,7 +210,7 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[10] = 0x1234567880000001ull;
     if (!cpu.step(sign_extend_xform(10, 28, 986, true)) ||
         cpu.gpr[28] != 0xffffffff80000001ull ||
-        ((cpu.cr >> 28u) & 0xfu) != 9u) return false; // extsw + Rc
+        ((cpu.cr >> 28u) & 0xfu) != 8u) return false; // extsw + Rc: LT, SO clear
 
     // Clear sticky SO before tests that assert compare/record CR nibbles without SO.
     cpu.xer = 0u;
