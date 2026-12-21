@@ -9,10 +9,10 @@ This is **not Minecraft** and is not a port of Minecraft Xbox 360 Edition. It co
 The project deliberately avoids leaked or proprietary source code. A successful desktop build does not prove PS4 compatibility.
 
 ## Implemented
-- Experimental clean-room PowerPC interpreter subset: `addi`, `addis`, `ori`, `oris`, `xori`, `andi.`, `lwz`, `lbz`, `lhz`, `lha`, `stw`, `stb`, `sth`, selected X-form integer operations, `cmp`/`cmpl` (with `cmpl` limited to 32-bit), `cmpi`/`cmpli` (with `cmpli` limited to 32-bit), unconditional `b`, and a limited `bc` implementation.
+- Experimental clean-room PowerPC interpreter subset: `addi`, `addis`, `ori`, `oris`, `xori`, `andi.`, `lwz`, `lbz`, `lhz`, `lha`, `stw`, `stb`, `sth`, selected X-form integer operations, `cmp`/`cmpl` (with `cmpl` limited to 32-bit), `cmpi`/`cmpli` (with `cmpli` limited to 32-bit), unconditional `b`, limited `bc`, and selected `bclr`/`bcctr` link-register/count-register branches.
 - Bounded 1 MiB big-endian guest RAM model with alignment and bounds checks for byte, halfword, and word access.
 - Metadata-only XEX2 header inspector with bounded optional-header parsing (no decryption or execution).
-- Big-endian 32-bit instruction decoding; basic CR-field and CTR state; smoke tests for arithmetic, register/immediate comparisons, record behavior, conditional/unconditional/link-register branches, byte/halfword/word memory access, and invalid/out-of-range operations.
+- Big-endian 32-bit instruction decoding; basic CR-field and CTR state; smoke tests for arithmetic, register/immediate comparisons, record behavior, conditional/unconditional/link-register/count-register branches, byte/halfword/word memory access, and invalid/out-of-range operations.
 
 - C++17/CMake project structure.
 - Procedural voxel chunk generation with grass, soil, and stone block IDs.
@@ -37,7 +37,7 @@ The program writes `voxel-preview.ppm` in its working directory. Open it with an
 
 ## Xbox 360 emulation research status
 
-The `x360::PpcCpu` module is only an instruction-interpreter experiment with a tiny bounded RAM model. A separate XEX2 inspector reads only the public container header and optional-header table; it does not decrypt, unpack protected content, or execute the file. It does not load or execute `Default.xex`, and it is not an Xbox 360 emulator. It lacks the full Xenon CPU (including multiple hardware threads/VMX), complete PowerPC instruction coverage, XER/FPSCR and accurate exception semantics, full 64-bit compare variants, complete branch-to-count-register support, a complete memory/MMIO map, guest operating system/kernel services, GPU/Xenos command processing, audio, storage devices, and title-specific runtime support. Its CR/CTR handling is intentionally partial and is not validated against real Xbox 360 execution traces. The uploaded archive was inventoried by filename and size only; proprietary game contents are not incorporated into this repository.
+The `x360::PpcCpu` module is only an instruction-interpreter experiment with a tiny bounded RAM model. A separate XEX2 inspector reads only the public container header and optional-header table; it does not decrypt, unpack protected content, or execute the file. It does not load or execute `Default.xex`, and it is not an Xbox 360 emulator. It lacks the full Xenon CPU (including multiple hardware threads/VMX), complete PowerPC instruction coverage, XER/FPSCR and accurate exception semantics, full 64-bit compare variants, complete and hardware-validated branch-to-count-register support, a complete memory/MMIO map, guest operating system/kernel services, GPU/Xenos command processing, audio, storage devices, and title-specific runtime support. Its CR/CTR handling is intentionally partial and is not validated against real Xbox 360 execution traces. The uploaded archive was inventoried by filename and size only; proprietary game contents are not incorporated into this repository.
 
 ## Current limitations
 
