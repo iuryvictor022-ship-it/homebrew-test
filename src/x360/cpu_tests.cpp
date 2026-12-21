@@ -251,6 +251,25 @@ bool run_cpu_smoke_tests() {
         cpu.gpr[16] != 0x89abcdefu) return false; // lwz zero-extends
     const auto pc_before_fault = cpu.pc;
     if (cpu.step((32u << 26u) | (9u << 21u) | 0xffffu) || cpu.pc != pc_before_fault) return false;
+    // Byte stores truncate to eight bits, preserve adjacent bytes, and allow unaligned addresses.
+    cpu.gpr[9] = 0x123456789abcdef0ull;
+    if (!cpu.step((38u << 26u) | (9u << 21u) | 0x113u)) return false; // stb
+    std::uint8_t stored_byte = 0;
+    if (!cpu.memory.read8(0x113u, stored_byte) || stored_byte != 0xf0u) return false;
+    if (!cpu.memory.read8(0x112u, stored_byte) || stored_byte != 0x80u) return false;
+    cpu.gpr[10] = 0xffffffffffffffffull;
+    if (!cpu.step((34u << 26u) | (10u << 21u) | 0x113u) ||
+        cpu.gpr[10] != 0xf0u) return false; // lbz clears all upper bits
+    // Halfword stores keep the low 16 bits in big-endian byte order.
+    cpu.gpr[9] = 0x112233445566a1b2ull;
+    if (!cpu.step((44u << 26u) | (9u << 21u) | 0x114u)) return false;
+    std::uint8_t high_byte = 0, low_byte = 0;
+    if (!cpu.memory.read8(0x114u, high_byte) ||
+        !cpu.memory.read8(0x115u, low_byte) ||
+        high_byte != 0xa1u || low_byte != 0xb2u) return false;
+    cpu.gpr[10] = 0u;
+    if (!cpu.step((40u << 26u) | (10u << 21u) | 0x114u) ||
+        cpu.gpr[10] != 0xa1b2u) return false;
     const std::uint32_t branch_pc = static_cast<std::uint32_t>(cpu.pc);
     if (!cpu.step((18u << 26u) | 9u) || cpu.pc != branch_pc + 8u || cpu.lr != branch_pc + 4u) return false;
     // X-form integer arithmetic and logical instructions.
