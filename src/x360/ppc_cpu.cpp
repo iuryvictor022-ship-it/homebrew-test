@@ -242,11 +242,14 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         // Indexed byte/word loads. Effective addresses are computed from RA+RB;
         // update forms commit RA only after a successful memory access.
         if (xo == 23u || xo == 55u || xo == 87u || xo == 119u ||
-            xo == 279u || xo == 311u || xo == 343u || xo == 375u) {
-            const bool update = xo == 55u || xo == 119u || xo == 311u || xo == 375u;
+            xo == 279u || xo == 311u || xo == 343u || xo == 375u ||
+            xo == 341u || xo == 373u) {
+            const bool update = xo == 55u || xo == 119u || xo == 311u ||
+                                xo == 375u || xo == 373u;
             const bool byte_access = xo == 87u || xo == 119u;
             const bool half_access = xo == 279u || xo == 311u || xo == 343u || xo == 375u;
             const bool signed_half = xo == 343u || xo == 375u;
+            const bool signed_word = xo == 341u || xo == 373u;
             if (update && (ra == 0u || rt_rs == ra)) return StepResult::InvalidForm;
             const std::uint64_t base_address = ra == 0u ? 0u : gpr[ra];
             if (base_address > UINT64_MAX - gpr[rb]) return StepResult::MemoryOutOfBounds;
@@ -275,7 +278,10 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
                 if (access != MemoryAccessResult::Success)
                     return access == MemoryAccessResult::Misaligned
                         ? StepResult::MemoryMisaligned : StepResult::MemoryOutOfBounds;
-                gpr[rt_rs] = value;
+                gpr[rt_rs] = signed_word
+                    ? static_cast<std::uint64_t>(static_cast<std::int64_t>(
+                          static_cast<std::int32_t>(value)))
+                    : static_cast<std::uint64_t>(value);
             }
             if (update) gpr[ra] = effective;
             pc = next_pc;
