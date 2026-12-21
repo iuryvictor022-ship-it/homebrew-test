@@ -281,7 +281,8 @@ bool run_cpu_smoke_tests() {
     if (cpu.step_detailed(ld(23, 0, 0u, 2u)) != StepResult::InvalidForm ||
         cpu.pc != ds_fault_pc) X360_TEST_FAIL();
     std::uint64_t boundary_value = 0;
-    if (cpu.memory.read64_checked(0x000ffff8u, boundary_value) != MemoryAccessResult::OutOfBounds ||
+    if (cpu.memory.read64_checked(0x000ffff8u, boundary_value) != MemoryAccessResult::Success ||
+        cpu.memory.read64_checked(0x00100000u, boundary_value) != MemoryAccessResult::OutOfBounds ||
         cpu.memory.read64_checked(0x000ffffcu, boundary_value) != MemoryAccessResult::Misaligned) X360_TEST_FAIL();
     // Halfword loads/stores use big-endian order and distinguish zero/sign extension.
     cpu.gpr[9] = 0x000080feu;
