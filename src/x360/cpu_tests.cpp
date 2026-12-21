@@ -735,6 +735,16 @@ bool run_cpu_smoke_tests() {
     cpu.pc = 0xfffffffffffffff8ull;
     if (!cpu.step(b_forward) || cpu.pc != 0u) return false;
 
+    // Absolute branch displacements are sign-extended; LK records the
+    // sequential address even when the absolute target is negative.
+    const std::uint32_t b_absolute_negative =
+        (18u << 26u) | 0x03fffffcu | 2u | 1u;
+    cpu.pc = 0x12340000u;
+    const auto absolute_branch_return = cpu.pc + 4u;
+    if (!cpu.step(b_absolute_negative) ||
+        cpu.pc != 0xfffffffffffffffcull ||
+        cpu.lr != absolute_branch_return) return false;
+
     // bclrl branches to the old aligned LR, then stores the return address.
     cpu.lr = 0x2347u;
     const auto link_return_address = cpu.pc + 4u;
