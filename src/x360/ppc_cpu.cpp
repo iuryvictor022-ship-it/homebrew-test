@@ -977,6 +977,16 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
     }
 }
 
+StepResult PpcCpu::step_from_memory() {
+    if ((pc & 3u) != 0u) return StepResult::MemoryMisaligned;
+    if (pc > 0xffffffffull) return StepResult::MemoryOutOfBounds;
+    std::uint32_t instruction = 0;
+    const auto access = memory.read32_checked(static_cast<std::uint32_t>(pc), instruction);
+    if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+    if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
+    return step_detailed(instruction);
+}
+
 std::uint32_t PpcCpu::decode_big_endian(const std::array<std::uint8_t, 4>& b) {
     return (static_cast<std::uint32_t>(b[0]) << 24u) |
            (static_cast<std::uint32_t>(b[1]) << 16u) |
