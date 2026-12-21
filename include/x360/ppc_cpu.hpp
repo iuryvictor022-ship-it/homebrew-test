@@ -28,6 +28,8 @@ public:
     std::array<std::uint64_t, 32> gpr{};
     std::uint64_t pc = 0;
     std::uint64_t lr = 0;
+    std::uint64_t ctr = 0;
+    std::uint32_t cr = 0;
     GuestMemory memory{};
 
     bool step(std::uint32_t instruction);
