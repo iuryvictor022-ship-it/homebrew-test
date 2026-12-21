@@ -63,6 +63,22 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step((7u << 26u) | (7u << 21u) |
                   static_cast<std::uint16_t>(-3)) ||
         cpu.gpr[7] != 0xffffffffffffffebull) return false;
+    // mulld stores the low 64 bits of a doubleword product; Rc updates CR0.
+    const auto mulld = [](unsigned rt, unsigned ra, unsigned rb, bool record = false) {
+        return (31u << 26u) | (rt << 21u) | (ra << 16u) |
+               (rb << 11u) | (233u << 1u) | (record ? 1u : 0u);
+    };
+    cpu.gpr[9] = 0x0000000100000001ull; cpu.gpr[10] = 3u;
+    cpu.cr = 0x89abcdefu; cpu.xer = 0x80000000u;
+    if (!cpu.step(mulld(11, 9, 10)) || cpu.gpr[11] != 0x0000000300000003ull ||
+        cpu.cr != 0x89abcdefu || cpu.xer != 0x80000000u) return false;
+    cpu.gpr[9] = 0xffffffffffffffffull; cpu.gpr[10] = 2u;
+    if (!cpu.step(mulld(12, 9, 10)) || cpu.gpr[12] != 0xfffffffffffffffeull) return false;
+    cpu.gpr[9] = 0x8000000000000000ull; cpu.gpr[10] = 2u;
+    if (!cpu.step(mulld(13, 9, 10, true)) || cpu.gpr[13] != 0u ||
+        ((cpu.cr >> 28u) & 0xfu) != 3u) return false; // EQ with sticky SO
+    const auto mulld_pc = cpu.pc;
+    if (cpu.step(mulld(14, 9, 10) | (1u << 21u)) || cpu.pc != mulld_pc) return false; // OE form not yet supported
     cpu.gpr[2] = 0x123456789abcdef0ull;
     if (!cpu.step((7u << 26u) | (8u << 21u) | (2u << 16u)) ||
         cpu.gpr[8] != 0u) return false;
