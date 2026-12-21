@@ -273,7 +273,7 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         if (xo == 151u || xo == 183u || xo == 215u || xo == 247u) {
             const bool update = xo == 183u || xo == 247u;
             const bool byte_access = xo == 215u || xo == 247u;
-            if (update && ra == 0u) return StepResult::InvalidForm;
+            if (update && (ra == 0u || rt_rs == ra)) return StepResult::InvalidForm;
             const std::uint64_t effective = (ra == 0u ? 0u : gpr[ra]) + gpr[rb];
             if (effective > UINT32_MAX) return StepResult::MemoryOutOfBounds;
             const auto address = static_cast<std::uint32_t>(effective);
