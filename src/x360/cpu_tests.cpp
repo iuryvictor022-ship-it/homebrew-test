@@ -858,6 +858,29 @@ bool run_cpu_smoke_tests() {
     if (cpu.step_detailed(make_cr_logic(257u, 3u, 0u, 1u) | 1u) != StepResult::InvalidForm ||
         cpu.pc != cr_logic_pc || cpu.cr != cr_logic_fault) X360_TEST_FAIL();
 
+    // isel selects RA when the indexed CR bit is set, otherwise RB.
+    const auto make_isel = [](unsigned rt, unsigned ra, unsigned rb, unsigned bc,
+                              bool record = false) {
+        return (31u << 26u) | (rt << 21u) | (ra << 16u) |
+               (rb << 11u) | (bc << 6u) | (15u << 1u) |
+               (record ? 1u : 0u);
+    };
+    cpu.cr = 0x80000000u;
+    cpu.gpr[6] = 0x1111222233334444ull;
+    cpu.gpr[7] = 0xaaaabbbbccccddddull;
+    if (!cpu.step(make_isel(8u, 6u, 7u, 0u)) ||
+        cpu.gpr[8] != cpu.gpr[6]) X360_TEST_FAIL();
+    if (!cpu.step(make_isel(9u, 6u, 7u, 1u)) ||
+        cpu.gpr[9] != cpu.gpr[7]) X360_TEST_FAIL();
+    cpu.cr = 1u;
+    cpu.gpr[0] = 0x123456789abcdef0ull;
+    if (!cpu.step(make_isel(10u, 0u, 7u, 31u)) ||
+        cpu.gpr[10] != cpu.gpr[0]) X360_TEST_FAIL();
+    const auto isel_fault_pc = cpu.pc;
+    const auto isel_fault_cr = cpu.cr;
+    if (cpu.step_detailed(make_isel(11u, 6u, 7u, 0u, true)) != StepResult::InvalidForm ||
+        cpu.pc != isel_fault_pc || cpu.cr != isel_fault_cr) X360_TEST_FAIL();
+
     // mcrf copies one CR nibble without changing any other field.
     const auto make_mcrf = [](unsigned bf, unsigned bfa) {
         return (19u << 26u) | (bf << 23u) | (bfa << 18u);
