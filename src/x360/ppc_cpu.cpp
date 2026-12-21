@@ -315,10 +315,6 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
     }
 }
 
-bool PpcCpu::step(std::uint32_t instruction) {
-    return step_detailed(instruction) == StepResult::Executed;
-}
-
 std::uint32_t PpcCpu::decode_big_endian(const std::array<std::uint8_t, 4>& b) {
     return (static_cast<std::uint32_t>(b[0]) << 24u) |
            (static_cast<std::uint32_t>(b[1]) << 16u) |
