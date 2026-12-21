@@ -64,4 +64,4 @@ The `x360::PpcCpu` module is only an instruction-interpreter experiment with a t
 
 The clean-room PowerPC interpreter also includes a limited word-shift subset (`slw`, `srw`, `sraw`, and `srawi`), with basic carry recording for arithmetic right shifts. This remains partial instruction coverage, not a complete Xenon CPU implementation.
 
-The partial PowerPC subset also covers `sld` and `srd` doubleword logical shifts. Shift amounts outside the supported low-five-bit range produce zero as specified by these instruction forms.
+The partial PowerPC subset also covers `sld` and `srd` doubleword logical shifts. Shift amounts outside the supported low-five-bit range produce zero as specified by these instruction forms. It also includes `srad`, a 64-bit arithmetic right shift with sign extension and partial XER[CA] recording.
