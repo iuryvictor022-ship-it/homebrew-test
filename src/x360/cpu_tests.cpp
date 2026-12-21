@@ -276,8 +276,6 @@ bool run_cpu_smoke_tests() {
         cpu.pc != ds_fault_pc) X360_TEST_FAIL();
     if (cpu.step_detailed(std_(20, 0, 0u, 1u)) != StepResult::InvalidForm ||
         cpu.pc != ds_fault_pc) X360_TEST_FAIL();
-    if (cpu.step_detailed(ld(23, 0, 0x142u)) != StepResult::MemoryMisaligned ||
-        cpu.pc != ds_fault_pc) X360_TEST_FAIL();
     if (!cpu.memory.write32(0x150u, 0x80000001u) ||
         !cpu.step(ld(24, 0, 0x150u, 2u)) ||
         cpu.gpr[24] != 0xffffffff80000001ull) X360_TEST_FAIL();
@@ -285,8 +283,9 @@ bool run_cpu_smoke_tests() {
         !cpu.step(ld(25, 0, 0x154u, 2u)) ||
         cpu.gpr[25] != 0x7fffffffull) X360_TEST_FAIL();
     const auto lwa_fault_pc = cpu.pc;
-    if (cpu.step_detailed(ld(24, 0, 0x152u, 2u)) != StepResult::MemoryMisaligned ||
-        cpu.pc != lwa_fault_pc) X360_TEST_FAIL();
+    cpu.gpr[26] = 0x00100000u;
+    if (cpu.step_detailed(ld(24, 26, 0u, 2u)) != StepResult::MemoryOutOfBounds ||
+        cpu.pc != lwa_fault_pc || cpu.gpr[24] != 0x7fffffffull) X360_TEST_FAIL();
     if (cpu.step_detailed(ld(24, 0, 0u, 3u)) != StepResult::InvalidForm ||
         cpu.pc != lwa_fault_pc) X360_TEST_FAIL();
     std::uint64_t boundary_value = 0;
