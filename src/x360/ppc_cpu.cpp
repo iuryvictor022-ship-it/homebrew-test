@@ -284,27 +284,52 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             pc = next_pc;
             return StepResult::Executed;
         }
-        case 40:  result = gpr[rb] - gpr[rt_rs]; break; // subf
-        case 266: result = gpr[rt_rs] + gpr[rb]; break; // add
-        case 202: { // addze: RA + XER[CA]
-            const std::uint64_t lhs = gpr[rt_rs];
+        case 40:  result = gpr[rb] - gpr[ra]; arithmetic_destination = true; break; // subf: RT = RB - RA
+        case 266: result = gpr[ra] + gpr[rb]; arithmetic_destination = true; break; // add: RT = RA + RB
+        case 200: { // subfze: RT = ~RA + XER[CA]
+            if (rb != 0u) return StepResult::InvalidForm;
+            const bool carry_in = (xer & 0x20000000u) != 0u;
+            const std::uint64_t lhs = ~gpr[ra];
+            result = lhs + (carry_in ? 1u : 0u);
+            xer = (xer & ~0x20000000u) |
+                  ((carry_in && lhs == ~std::uint64_t{0}) ? 0x20000000u : 0u);
+            arithmetic_destination = true;
+            break;
+        }
+        case 202: { // addze: RT = RA + XER[CA]
+            if (rb != 0u) return StepResult::InvalidForm;
+            const std::uint64_t lhs = gpr[ra];
             const std::uint64_t carry_in = (xer & 0x20000000u) != 0u ? 1u : 0u;
             result = lhs + carry_in;
             xer = (xer & ~0x20000000u) |
                   (carry_in != 0u && result == 0u ? 0x20000000u : 0u);
+            arithmetic_destination = true;
             break;
         }
-        case 234: { // addme: RA + XER[CA] - 1
-            const std::uint64_t lhs = gpr[rt_rs];
+        case 232: { // subfme: RT = ~RA + XER[CA] - 1
+            if (rb != 0u) return StepResult::InvalidForm;
+            const bool carry_in = (xer & 0x20000000u) != 0u;
+            const std::uint64_t lhs = ~gpr[ra];
+            result = lhs + (carry_in ? 0u : ~std::uint64_t{0});
+            xer = (xer & ~0x20000000u) |
+                  ((!carry_in && lhs != 0u) ? 0x20000000u : 0u);
+            arithmetic_destination = true;
+            break;
+        }
+        case 234: { // addme: RT = RA + XER[CA] - 1
+            if (rb != 0u) return StepResult::InvalidForm;
+            const std::uint64_t lhs = gpr[ra];
             const bool carry_in = (xer & 0x20000000u) != 0u;
             result = lhs + (carry_in ? 0u : ~std::uint64_t{0});
             xer = (xer & ~0x20000000u) |
-                  ((lhs != 0u || carry_in) ? 0x20000000u : 0u);
+                  ((!carry_in && lhs != 0u) ? 0x20000000u : 0u);
+            arithmetic_destination = true;
             break;
         }
         case 8: case 520: { // subfc / subfco: RB - RA, CA means no unsigned borrow
-            const std::uint64_t lhs = gpr[rt_rs], rhs = gpr[rb];
+            const std::uint64_t lhs = gpr[ra], rhs = gpr[rb];
             result = rhs - lhs;
+            arithmetic_destination = true;
             xer = (xer & ~0x20000000u) | (rhs >= lhs ? 0x20000000u : 0u);
             if (xo == 520u) {
                 const bool overflow = (((rhs ^ lhs) & (rhs ^ result)) >> 63u) != 0u;
@@ -314,8 +339,9 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             break;
         }
         case 10: case 522: { // addc / addco: CA is unsigned carry-out
-            const std::uint64_t lhs = gpr[rt_rs], rhs = gpr[rb];
+            const std::uint64_t lhs = gpr[ra], rhs = gpr[rb];
             result = lhs + rhs;
+            arithmetic_destination = true;
             xer = (xer & ~0x20000000u) | (result < lhs ? 0x20000000u : 0u);
             if (xo == 522u) {
                 const bool overflow = ((~(lhs ^ rhs) & (lhs ^ result)) >> 63u) != 0u;
@@ -325,16 +351,18 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             break;
         }
         case 552: { // subfo: subtract with overflow recording
-            const std::uint64_t lhs = gpr[rt_rs], rhs = gpr[rb];
+            const std::uint64_t lhs = gpr[ra], rhs = gpr[rb];
             result = rhs - lhs;
+            arithmetic_destination = true;
             const bool overflow = (((rhs ^ lhs) & (rhs ^ result)) >> 63u) != 0u;
             xer = (xer & ~XER_OV) | (overflow ? XER_OV : 0u);
             if (overflow) xer |= XER_SO;
             break;
         }
         case 778: { // addo: add with overflow recording
-            const std::uint64_t lhs = gpr[rt_rs], rhs = gpr[rb];
+            const std::uint64_t lhs = gpr[ra], rhs = gpr[rb];
             result = lhs + rhs;
+            arithmetic_destination = true;
             const bool overflow = ((~(lhs ^ rhs) & (lhs ^ result)) >> 63u) != 0u;
             xer = (xer & ~XER_OV) | (overflow ? XER_OV : 0u);
             if (overflow) xer |= XER_SO;
@@ -444,7 +472,8 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         }
         default: return StepResult::InvalidInstruction;
         }
-        gpr[ra] = result;
+        if (arithmetic_destination) gpr[rt_rs] = result;
+        else gpr[ra] = result;
         if (record) set_cr0_from_signed(cr, result, (xer & XER_SO) != 0u);
         pc = next_pc;
         return StepResult::Executed;
