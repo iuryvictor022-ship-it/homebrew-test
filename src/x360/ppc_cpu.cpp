@@ -138,6 +138,8 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
     if (opcode == 19u) { // selected XL-form branch instructions
         const unsigned xo = (instruction >> 1u) & 0x3ffu;
         if (xo != 16u && xo != 528u) return StepResult::InvalidInstruction; // bclr / bcctr subset
+        // XL-form branch bits 13-15 are reserved; BH occupies bits 11-12.
+        if ((instruction & 0x0000e000u) != 0u) return StepResult::InvalidForm;
         const unsigned bo = (instruction >> 21u) & 31u;
         // bcctr cannot decrement/test CTR because CTR supplies the target.
         if (xo == 528u && (bo & 0x10u) == 0u) return StepResult::InvalidForm;
