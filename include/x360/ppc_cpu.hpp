@@ -7,6 +7,8 @@
 
 namespace x360 {
 
+enum class MemoryAccessResult { Success, OutOfBounds, Misaligned };
+
 // Bounded big-endian guest RAM model for isolated CPU experiments.
 class GuestMemory {
 public:
@@ -15,9 +17,13 @@ public:
     bool read8(std::uint32_t address, std::uint8_t& value) const;
     bool read16(std::uint32_t address, std::uint16_t& value) const;
     bool read32(std::uint32_t address, std::uint32_t& value) const;
+    MemoryAccessResult read16_checked(std::uint32_t address, std::uint16_t& value) const;
+    MemoryAccessResult read32_checked(std::uint32_t address, std::uint32_t& value) const;
     bool write8(std::uint32_t address, std::uint8_t value);
     bool write16(std::uint32_t address, std::uint16_t value);
     bool write32(std::uint32_t address, std::uint32_t value);
+    MemoryAccessResult write16_checked(std::uint32_t address, std::uint16_t value);
+    MemoryAccessResult write32_checked(std::uint32_t address, std::uint32_t value);
     std::size_t size() const noexcept { return bytes_.size(); }
 
 private:
