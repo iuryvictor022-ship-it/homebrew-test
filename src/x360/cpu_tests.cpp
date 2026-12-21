@@ -1171,10 +1171,6 @@ bool run_cpu_smoke_tests() {
         cpu.pc != isync_fault_pc) X360_TEST_FAIL();
 
     // Exercise all implemented CR logical operations with all input pairs.
-    const auto make_cr_logic = [](unsigned bt, unsigned ba, unsigned bb, unsigned xo) {
-        return (19u << 26u) | (bt << 21u) | (ba << 16u) |
-               (bb << 11u) | (xo << 1u);
-    };
     const unsigned cr_bt = 12u, cr_ba = 3u, cr_bb = 7u;
     const std::uint32_t cr_bt_mask = 1u << (31u - cr_bt);
     const std::uint32_t cr_ba_mask = 1u << (31u - cr_ba);
@@ -1203,7 +1199,7 @@ bool run_cpu_smoke_tests() {
             if (a) cpu.cr |= cr_ba_mask;
             if (b) cpu.cr |= cr_bb_mask;
             cpu.pc = 0x7f18u;
-            if (cpu.step_detailed(make_cr_logic(cr_bt, cr_ba, cr_bb, xo)) !=
+            if (cpu.step_detailed(make_cr_logic(xo, cr_bt, cr_ba, cr_bb)) !=
                     StepResult::Executed ||
                 cpu.cr != expected_cr || cpu.pc != 0x7f1cu)
                 X360_TEST_FAIL();
