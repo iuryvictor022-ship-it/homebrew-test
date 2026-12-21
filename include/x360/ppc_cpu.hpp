@@ -71,6 +71,14 @@ public:
     GuestMemory memory{};
     GuestBus bus{memory};
 
+    // GuestBus holds a non-owning pointer to this object's memory member.
+    // Prevent implicit copies/moves from leaving that pointer bound to another CPU.
+    PpcCpu() = default;
+    PpcCpu(const PpcCpu&) = delete;
+    PpcCpu& operator=(const PpcCpu&) = delete;
+    PpcCpu(PpcCpu&&) = delete;
+    PpcCpu& operator=(PpcCpu&&) = delete;
+
     StepResult step_detailed(std::uint32_t instruction);
     // Fetch one big-endian instruction at PC from guest RAM, then execute it.
     StepResult step_from_memory();
