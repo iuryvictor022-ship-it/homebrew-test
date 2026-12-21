@@ -697,6 +697,13 @@ bool run_cpu_smoke_tests() {
     const std::uint32_t bc_ctr_nonzero = (16u << 26u) | 8u;
     if (!cpu.step(bc_ctr_nonzero) || cpu.ctr != 1u || cpu.pc != ctr_pc + 8u) return false;
 
+    // CTR is a 64-bit counter: decrementing zero wraps to UINT64_MAX,
+    // which satisfies the bdnz-style nonzero test.
+    cpu.ctr = 0u;
+    const auto ctr_wrap_pc = cpu.pc;
+    if (!cpu.step(bc_ctr_nonzero) || cpu.ctr != 0xffffffffffffffffull ||
+        cpu.pc != ctr_wrap_pc + 8u) return false;
+
     // A not-taken linked bc still decrements CTR when requested and writes LR.
     cpu.ctr = 1u; cpu.cr = 0u;
     const auto not_taken_pc = cpu.pc;
