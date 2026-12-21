@@ -168,6 +168,14 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         const bool record = (instruction & 1u) != 0u;
         std::uint64_t result = 0;
         switch (xo) {
+        case 104: { // neg: RT = -RA (non-overflow form)
+            if (rb != 0u) return StepResult::InvalidForm;
+            result = std::uint64_t{0} - gpr[ra];
+            gpr[rt_rs] = result;
+            if (record) set_cr0_from_signed(cr, result, (xer & XER_SO) != 0u);
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         case 40:  result = gpr[rb] - gpr[rt_rs]; break; // subf
         case 266: result = gpr[rt_rs] + gpr[rb]; break; // add
         case 202: { // addze: RA + XER[CA]
