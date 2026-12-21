@@ -36,6 +36,18 @@ bool run_cpu_smoke_tests() {
         short_memory.write16_checked(6u, 0xabcd) != MemoryAccessResult::OutOfBounds)
         X360_TEST_FAIL();
 
+    // GuestBus translates a mapped RAM window and rejects unmapped addresses.
+    GuestMemory mapped_ram(16u);
+    GuestBus mapped_bus(mapped_ram, 0x1000u);
+    std::uint32_t mapped_word = 0u;
+    if (mapped_bus.write32(0x1004u, 0x89abcdefu) != MemoryAccessResult::Success ||
+        mapped_bus.read32(0x1004u, mapped_word) != MemoryAccessResult::Success ||
+        mapped_word != 0x89abcdefu ||
+        mapped_bus.read32(0x0ffcu, mapped_word) != MemoryAccessResult::OutOfBounds ||
+        mapped_bus.write8(0x1010u, 0xffu) != MemoryAccessResult::OutOfBounds ||
+        mapped_bus.read32(0x100eu, mapped_word) != MemoryAccessResult::Misaligned)
+        X360_TEST_FAIL();
+
     // Non-power-of-two RAM sizes exercise exact-end bounds and alignment.
     GuestMemory edge_memory(9u);
     std::uint64_t edge_value = 0xfeedfacecafebeefull;
