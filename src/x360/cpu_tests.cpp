@@ -107,7 +107,7 @@ bool run_cpu_smoke_tests() {
     const auto mulld_pc = cpu.pc;
     if (cpu.step(mulld(14, 9, 10) | (1u << 10u)) || cpu.pc != mulld_pc) return false; // OE form is reserved here
 
-    // mullw keeps the low 32 product bits; upper GPR bits use deterministic zero-fill.
+    // mullw keeps the low 32 product bits and sign-extends the word result to 64 bits.
     const auto mullw = [](unsigned rt, unsigned ra, unsigned rb, bool record = false) {
         return (31u << 26u) | (rt << 21u) | (ra << 16u) |
                (rb << 11u) | (235u << 1u) | (record ? 1u : 0u);
@@ -118,15 +118,15 @@ bool run_cpu_smoke_tests() {
         cpu.cr != 0x76543210u || cpu.xer != 0x80000000u) return false;
     cpu.gpr[9] = 0xffffffffu; cpu.gpr[10] = 2u;
     if (!cpu.step(mullw(12, 9, 10)) ||
-        cpu.gpr[12] != 0x00000000fffffffeull) return false;
+        cpu.gpr[12] != 0xfffffffffffffffeull) return false;
     cpu.gpr[9] = 0x7fffffffu; cpu.gpr[10] = 2u;
     if (!cpu.step(mullw(13, 9, 10, true)) ||
-        cpu.gpr[13] != 0x00000000fffffffeull ||
+        cpu.gpr[13] != 0xfffffffffffffffeull ||
         ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
     // OE sets OV for signed 32-bit overflow and makes SO sticky.
     cpu.gpr[9] = 0x7fffffffu; cpu.gpr[10] = 2u; cpu.xer = 0u;
     if (!cpu.step(mullw(14, 9, 10) | (1u << 10u)) ||
-        cpu.gpr[14] != 0x00000000fffffffeull ||
+        cpu.gpr[14] != 0xfffffffffffffffeull ||
         (cpu.xer & 0xc0000000u) != 0xc0000000u) return false;
     cpu.gpr[9] = 3u; cpu.gpr[10] = 7u; cpu.xer = 0xc0000000u;
     if (!cpu.step(mullw(15, 9, 10) | (1u << 10u)) ||
