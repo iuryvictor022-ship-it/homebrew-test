@@ -14,6 +14,7 @@ The project deliberately avoids leaked or proprietary source code. A successful 
 - Metadata-only XEX2 header inspector with bounded optional-header parsing (no decryption or execution).
 - Big-endian 32-bit instruction decoding; basic CR-field, CTR, and partial XER SO/OV/CA state (including selected carry-in arithmetic); smoke tests for arithmetic (including OE overflow, sticky SO, and record-form CR0 behavior for extended carry operations), 32-bit and 64-bit signed/unsigned register/immediate comparisons, record behavior, conditional/unconditional/link-register/count-register branches, byte/halfword/word memory access including tested update-form word operations, classified memory faults, fault-state preservation (failed loads/stores do not advance PC or corrupt registers/memory), and invalid/out-of-range operations.
 
+- PPC64 `mullw` result semantics: the low 32-bit product is sign-extended into the 64-bit GPR; regression tests cover negative word results and overflow.
 - C++17/CMake project structure.
 - Procedural voxel chunk generation with grass, soil, and stone block IDs.
 - Visible-face mesh generation to omit hidden internal faces.
