@@ -54,6 +54,36 @@ bool run_cpu_smoke_tests() {
         edge_value != 0xfeedfacecafebeefull ||
         edge_memory.write64_checked(8u, 0x1122334455667788ull) != MemoryAccessResult::OutOfBounds)
         X360_TEST_FAIL();
+    // Sweep small RAM sizes to verify every aligned access boundary.
+    for (std::size_t ram_size = 0u; ram_size <= 33u; ++ram_size) {
+        GuestMemory swept_memory(ram_size);
+        for (std::size_t address = 0u; address <= ram_size + 1u; ++address) {
+            std::uint16_t half = 0xaaaau;
+            const auto half_result = swept_memory.read16_checked(
+                static_cast<std::uint32_t>(address), half);
+            const bool half_aligned = (address & 1u) == 0u;
+            const bool half_in_range = address <= ram_size && ram_size - address >= 2u;
+            const auto half_expected = !half_aligned ? MemoryAccessResult::Misaligned :
+                (half_in_range ? MemoryAccessResult::Success : MemoryAccessResult::OutOfBounds);
+            if (half_result != half_expected) X360_TEST_FAIL();
+
+            std::uint32_t word = 0xaaaaaaaau;
+            const auto word_result = swept_memory.write32_checked(
+                static_cast<std::uint32_t>(address), 0x12345678u);
+            const bool word_aligned = (address & 3u) == 0u;
+            const bool word_in_range = address <= ram_size && ram_size - address >= 4u;
+            const auto word_expected = !word_aligned ? MemoryAccessResult::Misaligned :
+                (word_in_range ? MemoryAccessResult::Success : MemoryAccessResult::OutOfBounds);
+            if (word_result != word_expected) X360_TEST_FAIL();
+            if (word_result == MemoryAccessResult::Success &&
+                swept_memory.read32_checked(static_cast<std::uint32_t>(address), word) !=
+                    MemoryAccessResult::Success)
+                X360_TEST_FAIL();
+            if (word_result == MemoryAccessResult::Success && word != 0x12345678u)
+                X360_TEST_FAIL();
+        }
+    }
+
     PpcCpu cpu;
     // Detailed step results keep invalid instructions separate from memory faults.
     if (cpu.step_detailed(0u) != StepResult::InvalidInstruction) X360_TEST_FAIL();
