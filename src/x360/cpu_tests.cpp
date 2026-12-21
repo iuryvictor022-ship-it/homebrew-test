@@ -245,6 +245,44 @@ bool run_cpu_smoke_tests() {
     if (cpu.step_detailed(failing_stwu) != StepResult::MemoryOutOfBounds ||
         cpu.pc != update_fault_pc || cpu.gpr[22] != 0x00100000u) X360_TEST_FAIL();
     cpu.gpr[22] = 0x180u;
+    // DS-form 64-bit loads/stores preserve big-endian order and update-form atomicity.
+    const auto ld = [](unsigned rt, unsigned ra, std::uint16_t ds, unsigned xo = 0u) {
+        return (58u << 26u) | (rt << 21u) | (ra << 16u) |
+               (static_cast<std::uint32_t>(ds & 0xfffcu)) | xo;
+    };
+    const auto std_ = [](unsigned rs, unsigned ra, std::uint16_t ds, unsigned xo = 0u) {
+        return (62u << 26u) | (rs << 21u) | (ra << 16u) |
+               (static_cast<std::uint32_t>(ds & 0xfffcu)) | xo;
+    };
+    cpu.gpr[20] = 0x1122334455667788ull;
+    if (!cpu.step(std_(20, 0, 0x140u))) X360_TEST_FAIL();
+    std::uint64_t doubleword = 0;
+    if (!cpu.memory.read64(0x140u, doubleword) ||
+        doubleword != 0x1122334455667788ull) X360_TEST_FAIL();
+    cpu.gpr[21] = 0xffffffffffffffffull;
+    if (!cpu.step(ld(21, 0, 0x140u)) ||
+        cpu.gpr[21] != 0x1122334455667788ull) X360_TEST_FAIL();
+    cpu.gpr[22] = 0x180u;
+    if (!cpu.step(std_(20, 22, 0x20u, 1u)) ||
+        cpu.gpr[22] != 0x1a0u) X360_TEST_FAIL();
+    cpu.gpr[22] = 0x180u;
+    if (!cpu.step(ld(23, 22, 0x20u, 1u)) ||
+        cpu.gpr[23] != 0x1122334455667788ull || cpu.gpr[22] != 0x1a0u) X360_TEST_FAIL();
+    const auto ds_fault_pc = cpu.pc;
+    cpu.gpr[22] = 0x00100000u;
+    if (cpu.step_detailed(ld(23, 22, 0x20u, 1u)) != StepResult::MemoryOutOfBounds ||
+        cpu.pc != ds_fault_pc || cpu.gpr[22] != 0x00100000u) X360_TEST_FAIL();
+    if (cpu.step_detailed(ld(23, 22, 0u, 1u)) != StepResult::InvalidForm ||
+        cpu.pc != ds_fault_pc) X360_TEST_FAIL();
+    if (cpu.step_detailed(std_(20, 0, 0u, 1u)) != StepResult::InvalidForm ||
+        cpu.pc != ds_fault_pc) X360_TEST_FAIL();
+    if (cpu.step_detailed(ld(23, 0, 0x142u)) != StepResult::MemoryMisaligned ||
+        cpu.pc != ds_fault_pc) X360_TEST_FAIL();
+    if (cpu.step_detailed(ld(23, 0, 0u, 2u)) != StepResult::InvalidForm ||
+        cpu.pc != ds_fault_pc) X360_TEST_FAIL();
+    std::uint64_t boundary_value = 0;
+    if (cpu.memory.read64_checked(0x000ffff8u, boundary_value) != MemoryAccessResult::OutOfBounds ||
+        cpu.memory.read64_checked(0x000ffffcu, boundary_value) != MemoryAccessResult::Misaligned) X360_TEST_FAIL();
     // Halfword loads/stores use big-endian order and distinguish zero/sign extension.
     cpu.gpr[9] = 0x000080feu;
     if (!cpu.step((44u << 26u) | (9u << 21u) | 0x108u)) X360_TEST_FAIL(); // sth
