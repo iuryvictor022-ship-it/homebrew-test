@@ -11,6 +11,15 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[2] = 0x00100000u;
     const std::uint32_t bad_lwz = (32u << 26u) | (1u << 21u) | (2u << 16u);
     if (cpu.step_detailed(bad_lwz) != StepResult::MemoryOutOfBounds) return false;
+    // A 64-bit effective address must not wrap into the 32-bit guest RAM window.
+    cpu.gpr[2] = 0x100000000ull;
+    cpu.gpr[1] = 0xfeedfaceu;
+    const auto high_address_pc = cpu.pc;
+    if (cpu.step_detailed(bad_lwz) != StepResult::MemoryOutOfBounds ||
+        cpu.gpr[1] != 0xfeedfaceu || cpu.pc != high_address_pc) return false;
+    const std::uint32_t high_address_stw = (36u << 26u) | (3u << 21u) | (2u << 16u);
+    if (cpu.step_detailed(high_address_stw) != StepResult::MemoryOutOfBounds ||
+        cpu.pc != high_address_pc) return false;
     cpu.gpr[2] = 0u;
     const std::uint32_t misaligned_lwz = (32u << 26u) | (1u << 21u) | (2u << 16u) | 1u;
     if (cpu.step_detailed(misaligned_lwz) != StepResult::MemoryMisaligned) return false;
