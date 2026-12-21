@@ -224,6 +224,11 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             if (overflow) xer |= XER_SO;
             break;
         }
+        case 26: { // cntlzw: count leading zero bits in the low 32-bit word
+            const std::uint32_t word = static_cast<std::uint32_t>(gpr[rt_rs]);
+            result = word == 0u ? 32u : static_cast<std::uint64_t>(__builtin_clz(word));
+            break;
+        }
         case 28:  result = gpr[rt_rs] & gpr[rb]; break; // and
         case 444: result = gpr[rt_rs] | gpr[rb]; break; // or
         case 316: result = gpr[rt_rs] ^ gpr[rb]; break; // xor
