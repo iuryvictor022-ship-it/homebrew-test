@@ -1137,6 +1137,30 @@ bool run_cpu_smoke_tests() {
     if (indexed_cpu.step_detailed(make_indexed(3u, 3u, 4u, 55u)) != StepResult::InvalidForm ||
         indexed_cpu.gpr[3] != 0x100000u || indexed_cpu.pc != indexed_fault_pc) X360_TEST_FAIL();
 
+    // Indexed lhzx/lhzux and lhax/lhaux cover unsigned/signed halfwords.
+    indexed_cpu.pc = 0u; indexed_cpu.gpr[3] = 0x130u; indexed_cpu.gpr[4] = 2u;
+    if (!indexed_cpu.memory.write16(0x132u, 0x8123u)) X360_TEST_FAIL();
+    if (indexed_cpu.step_detailed(make_indexed(9u, 3u, 4u, 279u)) != StepResult::Executed ||
+        indexed_cpu.gpr[9] != 0x8123u || indexed_cpu.gpr[3] != 0x130u)
+        X360_TEST_FAIL();
+    if (indexed_cpu.step_detailed(make_indexed(10u, 3u, 4u, 343u)) != StepResult::Executed ||
+        indexed_cpu.gpr[10] != 0xffffffffffff8123ull || indexed_cpu.gpr[3] != 0x130u)
+        X360_TEST_FAIL();
+    if (indexed_cpu.step_detailed(make_indexed(9u, 3u, 4u, 311u)) != StepResult::Executed ||
+        indexed_cpu.gpr[9] != 0x8123u || indexed_cpu.gpr[3] != 0x132u)
+        X360_TEST_FAIL();
+    indexed_cpu.gpr[3] = 0x130u;
+    if (indexed_cpu.step_detailed(make_indexed(10u, 3u, 4u, 375u)) != StepResult::Executed ||
+        indexed_cpu.gpr[10] != 0xffffffffffff8123ull || indexed_cpu.gpr[3] != 0x132u)
+        X360_TEST_FAIL();
+    indexed_cpu.pc = 0x40u; indexed_cpu.gpr[3] = 0x131u; indexed_cpu.gpr[4] = 0u;
+    indexed_cpu.gpr[9] = 0x4567u;
+    if (indexed_cpu.step_detailed(make_indexed(9u, 3u, 4u, 311u)) != StepResult::MemoryMisaligned ||
+        indexed_cpu.gpr[3] != 0x131u || indexed_cpu.gpr[9] != 0x4567u ||
+        indexed_cpu.pc != 0x40u) X360_TEST_FAIL();
+    if (indexed_cpu.step_detailed(make_indexed(3u, 3u, 4u, 311u)) != StepResult::InvalidForm ||
+        indexed_cpu.gpr[3] != 0x131u || indexed_cpu.pc != 0x40u) X360_TEST_FAIL();
+
     // Indexed stwx/stwux and stbx/stbux store through RA+RB.
     indexed_cpu.pc = 0u; indexed_cpu.gpr[3] = 0x108u; indexed_cpu.gpr[4] = 4u;
     indexed_cpu.gpr[7] = 0x13579bdfu;
