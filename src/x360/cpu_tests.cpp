@@ -1093,6 +1093,20 @@ bool run_cpu_smoke_tests() {
         executed_steps != 5u || branch_budget_cpu.pc != 0u ||
         branch_budget_cpu.lr != 4u) X360_TEST_FAIL();
 
+    // Relative negative displacement branches back to the start and links next PC.
+    PpcCpu backward_branch_cpu;
+    backward_branch_cpu.pc = 8u;
+    const std::uint32_t branch_back_link = (18u << 26u) | 0x03fffff8u | 1u;
+    if (backward_branch_cpu.step_detailed(branch_back_link) != StepResult::Executed ||
+        backward_branch_cpu.pc != 0u || backward_branch_cpu.lr != 12u)
+        X360_TEST_FAIL();
+    // Absolute branch sign-extends its 26-bit displacement rather than using CIA.
+    PpcCpu absolute_branch_cpu;
+    const std::uint32_t branch_absolute_negative = (18u << 26u) | 0x03fffffcu | 2u;
+    if (absolute_branch_cpu.step_detailed(branch_absolute_negative) != StepResult::Executed ||
+        absolute_branch_cpu.pc != 0xfffffffffffffffcull)
+        X360_TEST_FAIL();
+
     fetch_cpu.pc = 2u;
     if (fetch_cpu.step_from_memory() != StepResult::MemoryMisaligned ||
         fetch_cpu.pc != 2u) X360_TEST_FAIL();
