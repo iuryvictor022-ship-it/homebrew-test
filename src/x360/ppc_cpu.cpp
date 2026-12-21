@@ -190,15 +190,16 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             if ((instruction & 1u) != 0u) return StepResult::InvalidForm;
             const unsigned spr = (((instruction >> 11u) & 31u) << 5u) |
                                  ((instruction >> 16u) & 31u);
-            std::uint64_t* special = nullptr;
-            if (spr == 1u) special = reinterpret_cast<std::uint64_t*>(&xer);
-            else if (spr == 8u) special = &lr;
-            else if (spr == 9u) special = &ctr;
-            else return StepResult::InvalidInstruction;
+            if (spr != 1u && spr != 8u && spr != 9u)
+                return StepResult::InvalidInstruction;
             if (xo == 339u) {
-                gpr[rt_rs] = *special;
+                if (spr == 1u) gpr[rt_rs] = xer;
+                else if (spr == 8u) gpr[rt_rs] = lr;
+                else gpr[rt_rs] = ctr;
             } else {
-                *special = gpr[rt_rs];
+                if (spr == 1u) xer = static_cast<std::uint32_t>(gpr[rt_rs]);
+                else if (spr == 8u) lr = gpr[rt_rs];
+                else ctr = gpr[rt_rs];
             }
             pc = next_pc;
             return StepResult::Executed;
