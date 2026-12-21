@@ -224,6 +224,16 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             if (overflow) xer |= XER_SO;
             break;
         }
+        case 58: { // cntlzd: count leading zero bits in the 64-bit doubleword
+            const std::uint64_t word = gpr[rt_rs];
+            unsigned count = 0u;
+            while (count < 64u &&
+                   (word & (std::uint64_t{1} << (63u - count))) == 0u) {
+                ++count;
+            }
+            result = count;
+            break;
+        }
         case 26: { // cntlzw: count leading zero bits in the low 32-bit word
             const std::uint32_t word = static_cast<std::uint32_t>(gpr[rt_rs]);
             unsigned count = 0u;
