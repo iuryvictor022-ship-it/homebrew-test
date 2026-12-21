@@ -181,7 +181,7 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         case 234: { // addme: RA + XER[CA] - 1
             const std::uint64_t lhs = gpr[rt_rs];
             const bool carry_in = (xer & 0x20000000u) != 0u;
-            result = lhs + (carry_in ? 0u : std::numeric_limits<std::uint64_t>::max());
+            result = lhs + (carry_in ? 0u : ~std::uint64_t{0});
             xer = (xer & ~0x20000000u) |
                   ((lhs != 0u || carry_in) ? 0x20000000u : 0u);
             break;
