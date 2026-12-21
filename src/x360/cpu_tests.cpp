@@ -78,7 +78,7 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(mulld(13, 9, 10, true)) || cpu.gpr[13] != 0u ||
         ((cpu.cr >> 28u) & 0xfu) != 3u) return false; // EQ with sticky SO
     const auto mulld_pc = cpu.pc;
-    if (cpu.step(mulld(14, 9, 10) | (1u << 21u)) || cpu.pc != mulld_pc) return false; // OE form not yet supported
+    if (cpu.step(mulld(14, 9, 10) | (1u << 10u)) || cpu.pc != mulld_pc) return false; // OE form not yet supported
     cpu.gpr[2] = 0x123456789abcdef0ull;
     if (!cpu.step((7u << 26u) | (8u << 21u) | (2u << 16u)) ||
         cpu.gpr[8] != 0u) return false;
