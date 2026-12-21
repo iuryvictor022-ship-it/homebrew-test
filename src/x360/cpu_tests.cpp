@@ -1161,6 +1161,21 @@ bool run_cpu_smoke_tests() {
     if (indexed_cpu.step_detailed(make_indexed(3u, 3u, 4u, 311u)) != StepResult::InvalidForm ||
         indexed_cpu.gpr[3] != 0x131u || indexed_cpu.pc != 0x40u) X360_TEST_FAIL();
 
+    // Indexed lwax/lwaux sign-extend a 32-bit word into the 64-bit GPR.
+    indexed_cpu.pc = 0u; indexed_cpu.gpr[3] = 0x150u; indexed_cpu.gpr[4] = 4u;
+    if (!indexed_cpu.memory.write32(0x154u, 0x81234567u)) X360_TEST_FAIL();
+    if (indexed_cpu.step_detailed(make_indexed(14u, 3u, 4u, 341u)) != StepResult::Executed ||
+        indexed_cpu.gpr[14] != 0xffffffff81234567ull || indexed_cpu.gpr[3] != 0x150u)
+        X360_TEST_FAIL();
+    if (indexed_cpu.step_detailed(make_indexed(14u, 3u, 4u, 373u)) != StepResult::Executed ||
+        indexed_cpu.gpr[14] != 0xffffffff81234567ull || indexed_cpu.gpr[3] != 0x154u)
+        X360_TEST_FAIL();
+    indexed_cpu.pc = 0x44u; indexed_cpu.gpr[3] = 0x151u; indexed_cpu.gpr[4] = 0u;
+    indexed_cpu.gpr[14] = 0xfeedfaceu;
+    if (indexed_cpu.step_detailed(make_indexed(14u, 3u, 4u, 373u)) != StepResult::MemoryMisaligned ||
+        indexed_cpu.gpr[14] != 0xfeedfaceu || indexed_cpu.gpr[3] != 0x151u ||
+        indexed_cpu.pc != 0x44u) X360_TEST_FAIL();
+
     // Indexed stwx/stwux and stbx/stbux store through RA+RB.
     indexed_cpu.pc = 0u; indexed_cpu.gpr[3] = 0x108u; indexed_cpu.gpr[4] = 4u;
     indexed_cpu.gpr[7] = 0x13579bdfu;
