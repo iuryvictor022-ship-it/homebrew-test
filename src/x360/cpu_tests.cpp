@@ -683,7 +683,7 @@ bool run_cpu_smoke_tests() {
     const std::uint32_t cmpi_lt = (11u << 26u) | (17u << 16u) | 7u;
     if (!cpu.step(cmpi_lt) || (cpu.cr >> 28u) != 8u) X360_TEST_FAIL();
     const auto conditional_pc = cpu.pc;
-    const std::uint32_t bc_if_lt = (16u << 26u) | (18u << 21u) | 8u;
+    const std::uint32_t bc_if_lt = (16u << 26u) | (12u << 21u) | 8u;
     if (!cpu.step(bc_if_lt) || cpu.pc != conditional_pc + 8u) X360_TEST_FAIL();
 
     // andi. writes CR0 EQ; a branch-on-false condition skips when EQ is set.
@@ -691,13 +691,13 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step((28u << 26u) | (18u << 21u) | (19u << 16u) | 0xffffu) ||
         (cpu.cr >> 28u) != 2u) X360_TEST_FAIL();
     const auto eq_pc = cpu.pc;
-    const std::uint32_t bc_if_not_lt = (16u << 26u) | (16u << 21u) | 8u;
+    const std::uint32_t bc_if_not_lt = (16u << 26u) | (4u << 21u) | 8u;
     if (!cpu.step(bc_if_not_lt) || cpu.pc != eq_pc + 8u) X360_TEST_FAIL();
 
     // CTR-decrement branch: with CTR=2, bdnz-style BO=16 branches once.
     cpu.ctr = 2u;
     const auto ctr_pc = cpu.pc;
-    const std::uint32_t bc_ctr_nonzero = (16u << 26u) | 8u;
+    const std::uint32_t bc_ctr_nonzero = (16u << 26u) | (4u << 21u) | 8u;
     if (!cpu.step(bc_ctr_nonzero) || cpu.ctr != 1u || cpu.pc != ctr_pc + 8u) X360_TEST_FAIL();
 
     // CTR is a 64-bit counter: decrementing zero wraps to UINT64_MAX,
@@ -711,7 +711,7 @@ bool run_cpu_smoke_tests() {
     cpu.ctr = 1u; cpu.cr = 0u;
     const auto not_taken_pc = cpu.pc;
     const std::uint32_t bc_not_taken_link =
-        (16u << 26u) | (2u << 21u) | (8u << 16u) | 8u | 1u;
+        (16u << 26u) | (16u << 21u) | (8u << 16u) | 8u | 1u;
     if (!cpu.step(bc_not_taken_link) || cpu.ctr != 0u ||
         cpu.pc != not_taken_pc + 4u || cpu.lr != not_taken_pc + 4u) X360_TEST_FAIL();
 
@@ -790,7 +790,7 @@ bool run_cpu_smoke_tests() {
     // A failed CR condition falls through without changing LR.
     cpu.lr = 0x3457u; cpu.ctr = 2u; cpu.cr = 0u;
     const auto fallthrough_pc = cpu.pc;
-    const std::uint32_t bclr_if_cr_bit_set = (19u << 26u) | (2u << 21u) | (16u << 1u);
+    const std::uint32_t bclr_if_cr_bit_set = (19u << 26u) | (8u << 21u) | (16u << 1u);
     if (!cpu.step(bclr_if_cr_bit_set) || cpu.pc != fallthrough_pc + 4u ||
         cpu.lr != 0x3457u || cpu.ctr != 1u) X360_TEST_FAIL();
 
@@ -812,7 +812,7 @@ bool run_cpu_smoke_tests() {
     // bcctr uses CTR only as its target: it must not decrement it, and
     // its CR predicate still controls whether the target is selected.
     const std::uint32_t bcctr_cr_true =
-        (19u << 26u) | (18u << 21u) | (528u << 1u);
+        (19u << 26u) | (12u << 21u) | (528u << 1u);
     cpu.pc = 0x6200u; cpu.ctr = 0x7207u; cpu.cr = 0x80000000u;
     if (!cpu.step(bcctr_cr_true) || cpu.pc != 0x7204u || cpu.ctr != 0x7207u) X360_TEST_FAIL();
     cpu.pc = 0x6200u; cpu.ctr = 0x7207u; cpu.cr = 0u;
