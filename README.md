@@ -1,10 +1,10 @@
 # Xbox 360 Emulator Research (Clean-Room)
 
-An independent, clean-room C++17 research project whose long-term goal is a **general-purpose Xbox 360 emulator for PS4 homebrew**, capable of investigating compatibility with multiple Xbox 360 titles—not a Minecraft-only converter or launcher. Minecraft Xbox 360 Edition is one planned early compatibility target, alongside other legally obtained, user-provided titles where testing is permitted. The emulator must be built as reusable console infrastructure: Xenon CPU, memory/bus, devices, GPU, audio, storage, and documented system services.
+An independent, clean-room C++17 research project whose long-term goal is a **focused Xbox 360 emulator for PS4 homebrew**, focused on compatibility investigations for exactly two planned targets: **Minecraft Xbox 360 Edition** and **Forza Horizon 2 (Xbox 360)**. This is not intended as a broad public compatibility project for unrelated games. The emulator must be built as reusable console infrastructure: Xenon CPU, memory/bus, devices, GPU, audio, storage, and documented system services.
 
 ## Important status
 
-This repository is **not yet an Xbox 360 emulator** and does not run Minecraft or any other Xbox 360 game. The voxel renderer is an independent graphics/software-rendering experiment, not a Minecraft port. The current GitHub Actions workflow builds a desktop research executable and a PPM preview; it does **not** create a PS4 executable or PKG. Minecraft is a first planned test case, not the project's only intended title.
+This repository is **not yet an Xbox 360 emulator** and does not run Minecraft or any other Xbox 360 game. The voxel renderer is an independent graphics/software-rendering experiment, not a Minecraft port. The current GitHub Actions workflow builds a desktop research executable and a PPM preview; it does **not** create a PS4 executable or PKG. Minecraft Xbox 360 Edition and Forza Horizon 2 are the two intended game targets; no other titles are currently in scope.
 
 The project deliberately avoids leaked or proprietary source code. A successful desktop build does not prove PS4 compatibility.
 
@@ -56,7 +56,7 @@ The `x360::PpcCpu` module is only an instruction-interpreter experiment with a t
 2. Design a reusable guest address space, memory map, bus, and device interfaces instead of game-specific shortcuts.
 3. Research documented Xbox 360 executable/container formats and implement a lawful loader path without bypassing access controls or using leaked source.
 4. Build system/runtime compatibility layers and progressively model GPU (Xenos), audio, storage, timers, and input.
-5. Create a multi-title test framework: small synthetic CPU/runtime tests first, then compatibility investigations across several legally testable games. Minecraft Xbox 360 Edition is one candidate, not the sole target.
+5. Create a focused compatibility test framework: synthetic CPU/runtime tests first, followed by separate compatibility investigations for Minecraft Xbox 360 Edition and Forza Horizon 2 (Xbox 360).
 6. Evaluate a legitimate PS4 homebrew backend only after the desktop emulator architecture is stable and the required development access/toolchain is available.
 
 ## Legal and technical boundaries
