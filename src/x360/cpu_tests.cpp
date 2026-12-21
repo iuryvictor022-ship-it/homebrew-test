@@ -50,9 +50,9 @@ bool run_cpu_smoke_tests() {
     edge_value = 0xfeedfacecafebeefull;
     if (edge_memory.read64_checked(1u, edge_value) != MemoryAccessResult::Misaligned ||
         edge_value != 0xfeedfacecafebeefull ||
-        edge_memory.read64_checked(8u, edge_value) != MemoryAccessResult::Misaligned ||
+        edge_memory.read64_checked(8u, edge_value) != MemoryAccessResult::OutOfBounds ||
         edge_value != 0xfeedfacecafebeefull ||
-        edge_memory.write64_checked(8u, 0x1122334455667788ull) != MemoryAccessResult::Misaligned)
+        edge_memory.write64_checked(8u, 0x1122334455667788ull) != MemoryAccessResult::OutOfBounds)
         X360_TEST_FAIL();
     PpcCpu cpu;
     // Detailed step results keep invalid instructions separate from memory faults.
