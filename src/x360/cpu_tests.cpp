@@ -780,6 +780,20 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[10] = 0x8000000fu; cpu.xer = 0u;
     if (!cpu.step(shift_xform(10, 17, 4u, 824)) ||
         cpu.gpr[17] != 0xfffffffff8000000ull || (cpu.xer & 0x20000000u) == 0u) X360_TEST_FAIL();
+    // srawi zero shift preserves the source and clears CA without changing SO/OV.
+    cpu.gpr[10] = 0x80000001u; cpu.xer = 0xc0000000u;
+    if (!cpu.step(shift_xform(10, 26, 0u, 824)) ||
+        cpu.gpr[26] != 0xffffffff80000001ull ||
+        (cpu.xer & 0xe0000000u) != 0xc0000000u) X360_TEST_FAIL();
+    // Maximum immediate shift (31) checks both sign fill and discarded-bit CA.
+    cpu.gpr[10] = 0x80000001u; cpu.xer = 0u;
+    if (!cpu.step(shift_xform(10, 27, 31u, 824)) ||
+        cpu.gpr[27] != 0xffffffffffffffffull ||
+        (cpu.xer & 0x20000000u) == 0u) X360_TEST_FAIL();
+    cpu.gpr[10] = 0x80000000u; cpu.xer = 0x20000000u;
+    if (!cpu.step(shift_xform(10, 28, 31u, 824)) ||
+        cpu.gpr[28] != 0xffffffffffffffffull ||
+        (cpu.xer & 0x20000000u) != 0u) X360_TEST_FAIL();
 
     // Doubleword shifts use the low six bits; a set high shift bit produces zero.
     cpu.gpr[10] = 0x0123456789abcdefull; cpu.gpr[11] = 4u;
