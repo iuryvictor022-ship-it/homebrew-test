@@ -269,6 +269,27 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             pc = next_pc;
             return StepResult::Executed;
         }
+        // Indexed byte/word stores. Update forms commit RA only after a successful write.
+        if (xo == 151u || xo == 183u || xo == 215u || xo == 247u) {
+            const bool update = xo == 183u || xo == 247u;
+            const bool byte_access = xo == 215u || xo == 247u;
+            if (update && ra == 0u) return StepResult::InvalidForm;
+            const std::uint64_t effective = (ra == 0u ? 0u : gpr[ra]) + gpr[rb];
+            if (effective > UINT32_MAX) return StepResult::MemoryOutOfBounds;
+            const auto address = static_cast<std::uint32_t>(effective);
+            MemoryAccessResult access = MemoryAccessResult::Success;
+            if (byte_access) {
+                access = memory.write8_checked(address, static_cast<std::uint8_t>(gpr[rt_rs]));
+            } else {
+                access = memory.write32_checked(address, static_cast<std::uint32_t>(gpr[rt_rs]));
+            }
+            if (access != MemoryAccessResult::Success)
+                return access == MemoryAccessResult::Misaligned
+                    ? StepResult::MemoryMisaligned : StepResult::MemoryOutOfBounds;
+            if (update) gpr[ra] = effective;
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         // isel uses a five-bit XO plus a CR-bit selector in bits 6-10.
         if (((instruction >> 1u) & 0x1fu) == 15u) {
             if ((instruction & 1u) != 0u) return StepResult::InvalidForm;
