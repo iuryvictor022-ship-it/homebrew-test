@@ -2,67 +2,68 @@
 #include "x360/ppc_cpu.hpp"
 #include "x360/xex2_header.hpp"
 #include <vector>
+#include <cstdio>
 
 namespace x360 {
 bool run_cpu_smoke_tests() {
     PpcCpu cpu;
     // Detailed step results keep invalid instructions separate from memory faults.
-    if (cpu.step_detailed(0u) != StepResult::InvalidInstruction) return false;
+    if (cpu.step_detailed(0u) != StepResult::InvalidInstruction) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[2] = 0x00100000u;
     const std::uint32_t bad_lwz = (32u << 26u) | (1u << 21u) | (2u << 16u);
-    if (cpu.step_detailed(bad_lwz) != StepResult::MemoryOutOfBounds) return false;
+    if (cpu.step_detailed(bad_lwz) != StepResult::MemoryOutOfBounds) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[2] = 0u;
     const std::uint32_t misaligned_lwz = (32u << 26u) | (1u << 21u) | (2u << 16u) | 1u;
-    if (cpu.step_detailed(misaligned_lwz) != StepResult::MemoryMisaligned) return false;
+    if (cpu.step_detailed(misaligned_lwz) != StepResult::MemoryMisaligned) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     // Failed loads must not alter destination registers or advance the guest PC.
     cpu.gpr[2] = 0x00100000u;
     cpu.gpr[1] = 0xfeedfaceu;
     const auto fault_pc = cpu.pc;
     if (cpu.step_detailed(bad_lwz) != StepResult::MemoryOutOfBounds ||
-        cpu.gpr[1] != 0xfeedfaceu || cpu.pc != fault_pc) return false;
+        cpu.gpr[1] != 0xfeedfaceu || cpu.pc != fault_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     // Failed stores must not advance PC or modify any in-range memory bytes.
     cpu.gpr[2] = 0x00100000u;
     cpu.gpr[3] = 0x12345678u;
     std::uint32_t before_store = 0;
-    if (cpu.memory.read32_checked(0x100u, before_store) != MemoryAccessResult::Success) return false;
+    if (cpu.memory.read32_checked(0x100u, before_store) != MemoryAccessResult::Success) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const std::uint32_t bad_stw = (36u << 26u) | (3u << 21u) | (2u << 16u);
-    if (cpu.step_detailed(bad_stw) != StepResult::MemoryOutOfBounds || cpu.pc != fault_pc) return false;
+    if (cpu.step_detailed(bad_stw) != StepResult::MemoryOutOfBounds || cpu.pc != fault_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     std::uint32_t after_store = 0;
     if (cpu.memory.read32_checked(0x100u, after_store) != MemoryAccessResult::Success ||
-        after_store != before_store) return false;
+        after_store != before_store) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     // Checked memory APIs distinguish alignment faults from range faults.
     std::uint32_t checked_word = 0;
-    if (cpu.memory.read32_checked(1u, checked_word) != MemoryAccessResult::Misaligned) return false;
-    if (cpu.memory.read32_checked(0x00100000u, checked_word) != MemoryAccessResult::OutOfBounds) return false;
-    if (cpu.memory.write32_checked(1u, 0x12345678u) != MemoryAccessResult::Misaligned) return false;
-    if (cpu.memory.write32_checked(0x00100000u, 0x12345678u) != MemoryAccessResult::OutOfBounds) return false;
-    if (cpu.memory.write32_checked(0x100u, 0x12345678u) != MemoryAccessResult::Success) return false;
+    if (cpu.memory.read32_checked(1u, checked_word) != MemoryAccessResult::Misaligned) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (cpu.memory.read32_checked(0x00100000u, checked_word) != MemoryAccessResult::OutOfBounds) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (cpu.memory.write32_checked(1u, 0x12345678u) != MemoryAccessResult::Misaligned) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (cpu.memory.write32_checked(0x00100000u, 0x12345678u) != MemoryAccessResult::OutOfBounds) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (cpu.memory.write32_checked(0x100u, 0x12345678u) != MemoryAccessResult::Success) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     if (cpu.memory.read32_checked(0x100u, checked_word) != MemoryAccessResult::Success ||
-        checked_word != 0x12345678u) return false;
+        checked_word != 0x12345678u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     std::uint16_t checked_halfword = 0;
-    if (cpu.memory.write16_checked(0x102u, 0xabcd) != MemoryAccessResult::Success) return false;
+    if (cpu.memory.write16_checked(0x102u, 0xabcd) != MemoryAccessResult::Success) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     if (cpu.memory.read16_checked(0x102u, checked_halfword) != MemoryAccessResult::Success ||
-        checked_halfword != 0xabcdu) return false;
-    if (cpu.memory.read16_checked(0x101u, checked_halfword) != MemoryAccessResult::Misaligned) return false;
-    if (cpu.memory.read16_checked(0x00100000u, checked_halfword) != MemoryAccessResult::OutOfBounds) return false;
-    if (cpu.memory.write16_checked(0x101u, 0x1234u) != MemoryAccessResult::Misaligned) return false;
-    if (cpu.memory.write16_checked(0x00100000u, 0x1234u) != MemoryAccessResult::OutOfBounds) return false;
-    if (!cpu.step((14u << 26u) | (3u << 21u) | 42u) || cpu.gpr[3] != 42u || cpu.pc != 4u) return false;
-    if (!cpu.step((15u << 26u) | (4u << 21u) | 1u) || cpu.gpr[4] != 0x10000u) return false;
+        checked_halfword != 0xabcdu) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (cpu.memory.read16_checked(0x101u, checked_halfword) != MemoryAccessResult::Misaligned) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (cpu.memory.read16_checked(0x00100000u, checked_halfword) != MemoryAccessResult::OutOfBounds) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (cpu.memory.write16_checked(0x101u, 0x1234u) != MemoryAccessResult::Misaligned) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (cpu.memory.write16_checked(0x00100000u, 0x1234u) != MemoryAccessResult::OutOfBounds) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (!cpu.step((14u << 26u) | (3u << 21u) | 42u) || cpu.gpr[3] != 42u || cpu.pc != 4u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (!cpu.step((15u << 26u) | (4u << 21u) | 1u) || cpu.gpr[4] != 0x10000u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     // mulli sign-extends its immediate and reads GPR0 as an ordinary source.
     cpu.gpr[2] = 0x3000u;
     cpu.cr = 0x89abcdefu; cpu.xer = 0x60000000u;
     if (!cpu.step((7u << 26u) | (5u << 21u) | (2u << 16u) | 10u) ||
         cpu.gpr[5] != 0x1e000u || cpu.cr != 0x89abcdefu ||
-        cpu.xer != 0x60000000u) return false;
+        cpu.xer != 0x60000000u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[2] = 0x100000001ull;
     if (!cpu.step((7u << 26u) | (6u << 21u) | (2u << 16u) |
                   static_cast<std::uint16_t>(-2)) ||
-        cpu.gpr[6] != 0xfffffffdfffffffeull) return false;
+        cpu.gpr[6] != 0xfffffffdfffffffeull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[0] = 7u;
     if (!cpu.step((7u << 26u) | (7u << 21u) |
                   static_cast<std::uint16_t>(-3)) ||
-        cpu.gpr[7] != 0xffffffffffffffebull) return false;
+        cpu.gpr[7] != 0xffffffffffffffebull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     // mulld stores the low 64 bits of a doubleword product; Rc updates CR0.
     const auto mulld = [](unsigned rt, unsigned ra, unsigned rb, bool record = false) {
         return (31u << 26u) | (rt << 21u) | (ra << 16u) |
@@ -71,14 +72,14 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[9] = 0x0000000100000001ull; cpu.gpr[10] = 3u;
     cpu.cr = 0x89abcdefu; cpu.xer = 0x80000000u;
     if (!cpu.step(mulld(11, 9, 10)) || cpu.gpr[11] != 0x0000000300000003ull ||
-        cpu.cr != 0x89abcdefu || cpu.xer != 0x80000000u) return false;
+        cpu.cr != 0x89abcdefu || cpu.xer != 0x80000000u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[9] = 0xffffffffffffffffull; cpu.gpr[10] = 2u;
-    if (!cpu.step(mulld(12, 9, 10)) || cpu.gpr[12] != 0xfffffffffffffffeull) return false;
+    if (!cpu.step(mulld(12, 9, 10)) || cpu.gpr[12] != 0xfffffffffffffffeull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[9] = 0x8000000000000000ull; cpu.gpr[10] = 2u;
     if (!cpu.step(mulld(13, 9, 10, true)) || cpu.gpr[13] != 0u ||
-        ((cpu.cr >> 28u) & 0xfu) != 3u) return false; // EQ with sticky SO
+        ((cpu.cr >> 28u) & 0xfu) != 3u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // EQ with sticky SO
     const auto mulld_pc = cpu.pc;
-    if (cpu.step(mulld(14, 9, 10) | (1u << 10u)) || cpu.pc != mulld_pc) return false; // OE form is reserved here
+    if (cpu.step(mulld(14, 9, 10) | (1u << 10u)) || cpu.pc != mulld_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // OE form is reserved here
 
     // mullw multiplies signed low words, keeps the low 32 bits, then sign-extends.
     const auto mullw = [](unsigned rt, unsigned ra, unsigned rb, bool record = false) {
@@ -88,16 +89,16 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[9] = 0x0000000100000003ull; cpu.gpr[10] = 7u;
     cpu.cr = 0x76543210u; cpu.xer = 0x80000000u;
     if (!cpu.step(mullw(11, 9, 10)) || cpu.gpr[11] != 21u ||
-        cpu.cr != 0x76543210u || cpu.xer != 0x80000000u) return false;
+        cpu.cr != 0x76543210u || cpu.xer != 0x80000000u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[9] = 0xffffffffu; cpu.gpr[10] = 2u;
     if (!cpu.step(mullw(12, 9, 10)) ||
-        cpu.gpr[12] != 0xfffffffffffffffeull) return false;
+        cpu.gpr[12] != 0xfffffffffffffffeull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[9] = 0x7fffffffu; cpu.gpr[10] = 2u;
     if (!cpu.step(mullw(13, 9, 10, true)) ||
         cpu.gpr[13] != 0x00000000fffffffeull ||
-        ((cpu.cr >> 28u) & 0xfu) != 5u) return false;
+        ((cpu.cr >> 28u) & 0xfu) != 5u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const auto mullw_pc = cpu.pc;
-    if (cpu.step(mullw(14, 9, 10) | (1u << 10u)) || cpu.pc != mullw_pc) return false; // OE unsupported
+    if (cpu.step(mullw(14, 9, 10) | (1u << 10u)) || cpu.pc != mullw_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // OE unsupported
 
     // mulhw returns the high word of a signed 32x32 product.
     const auto mulhw = [](unsigned rt, unsigned ra, unsigned rb, bool record = false) {
@@ -107,15 +108,15 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[9] = 0x7fffffffu; cpu.gpr[10] = 0x7fffffffu;
     cpu.cr = 0x12345678u; cpu.xer = 0x80000000u;
     if (!cpu.step(mulhw(11, 9, 10)) || cpu.gpr[11] != 0x000000003fffffffull ||
-        cpu.cr != 0x12345678u || cpu.xer != 0x80000000u) return false;
+        cpu.cr != 0x12345678u || cpu.xer != 0x80000000u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[9] = 0xfffffffeu; cpu.gpr[10] = 3u;
-    if (!cpu.step(mulhw(12, 9, 10)) || cpu.gpr[12] != 0xffffffffffffffffull) return false;
+    if (!cpu.step(mulhw(12, 9, 10)) || cpu.gpr[12] != 0xffffffffffffffffull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[9] = 0x80000000u; cpu.gpr[10] = 0x80000000u;
     if (!cpu.step(mulhw(13, 9, 10, true)) ||
         cpu.gpr[13] != 0x0000000040000000ull ||
-        ((cpu.cr >> 28u) & 0xfu) != 4u) return false;
+        ((cpu.cr >> 28u) & 0xfu) != 4u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const auto mulhw_pc = cpu.pc;
-    if (cpu.step(mulhw(14, 9, 10) | (1u << 10u)) || cpu.pc != mulhw_pc) return false;
+    if (cpu.step(mulhw(14, 9, 10) | (1u << 10u)) || cpu.pc != mulhw_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // mulhwu returns the high word of an unsigned 32x32 product.
     const auto mulhwu = [](unsigned rt, unsigned ra, unsigned rb, bool record = false) {
@@ -125,15 +126,15 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[9] = 0xffffffffu; cpu.gpr[10] = 0xffffffffu;
     cpu.cr = 0x87654321u; cpu.xer = 0x80000000u;
     if (!cpu.step(mulhwu(11, 9, 10)) || cpu.gpr[11] != 0xfffffffeu ||
-        cpu.cr != 0x87654321u || cpu.xer != 0x80000000u) return false;
+        cpu.cr != 0x87654321u || cpu.xer != 0x80000000u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[9] = 0x80000000u; cpu.gpr[10] = 2u;
-    if (!cpu.step(mulhwu(12, 9, 10)) || cpu.gpr[12] != 1u) return false;
+    if (!cpu.step(mulhwu(12, 9, 10)) || cpu.gpr[12] != 1u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[9] = 0xffffffffu; cpu.gpr[10] = 0xffffffffu;
     if (!cpu.step(mulhwu(13, 9, 10, true)) ||
         cpu.gpr[13] != 0xfffffffeu ||
-        ((cpu.cr >> 28u) & 0xfu) != 9u) return false; // signed CR0 interpretation of word result
+        ((cpu.cr >> 28u) & 0xfu) != 9u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // signed CR0 interpretation of word result
     const auto mulhwu_pc = cpu.pc;
-    if (cpu.step(mulhwu(14, 9, 10) | (1u << 10u)) || cpu.pc != mulhwu_pc) return false;
+    if (cpu.step(mulhwu(14, 9, 10) | (1u << 10u)) || cpu.pc != mulhwu_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // mulhd returns the high 64 bits of a signed 128-bit product.
     const auto mulhd = [](unsigned rt, unsigned ra, unsigned rb, bool record = false) {
@@ -143,76 +144,76 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[9] = 0x4000000000000000ull; cpu.gpr[10] = 4u;
     cpu.cr = 0x12345678u; cpu.xer = 0x80000000u;
     if (!cpu.step(mulhd(11, 9, 10)) || cpu.gpr[11] != 1u ||
-        cpu.cr != 0x12345678u || cpu.xer != 0x80000000u) return false;
+        cpu.cr != 0x12345678u || cpu.xer != 0x80000000u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[9] = 0xffffffffffffffffull; cpu.gpr[10] = 2u;
-    if (!cpu.step(mulhd(12, 9, 10)) || cpu.gpr[12] != 0xffffffffffffffffull) return false;
+    if (!cpu.step(mulhd(12, 9, 10)) || cpu.gpr[12] != 0xffffffffffffffffull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[9] = 0x8000000000000000ull; cpu.gpr[10] = 0x8000000000000000ull;
     if (!cpu.step(mulhd(13, 9, 10, true)) || cpu.gpr[13] != 0x4000000000000000ull ||
-        ((cpu.cr >> 28u) & 0xfu) != 4u) return false;
+        ((cpu.cr >> 28u) & 0xfu) != 4u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const auto mulhd_pc = cpu.pc;
-    if (cpu.step(mulhd(14, 9, 10) | (1u << 10u)) || cpu.pc != mulhd_pc) return false; // reserved OE bit
+    if (cpu.step(mulhd(14, 9, 10) | (1u << 10u)) || cpu.pc != mulhd_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // reserved OE bit
     cpu.gpr[2] = 0x123456789abcdef0ull;
     if (!cpu.step((7u << 26u) | (8u << 21u) | (2u << 16u)) ||
-        cpu.gpr[8] != 0u) return false;
-    if (!cpu.step((24u << 26u) | (3u << 21u) | (5u << 16u) | 0x100u) || cpu.gpr[5] != 0x12au) return false;
+        cpu.gpr[8] != 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (!cpu.step((24u << 26u) | (3u << 21u) | (5u << 16u) | 0x100u) || cpu.gpr[5] != 0x12au) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[6] = 0x12345678u;
-    if (!cpu.step((36u << 26u) | (6u << 21u) | 0x100u)) return false;
-    if (!cpu.step((32u << 26u) | (7u << 21u) | 0x100u) || cpu.gpr[7] != 0x12345678u) return false;
-    if (!cpu.step((38u << 26u) | (6u << 21u) | 0x104u)) return false;
-    if (!cpu.step((34u << 26u) | (8u << 21u) | 0x104u) || cpu.gpr[8] != 0x78u) return false;
+    if (!cpu.step((36u << 26u) | (6u << 21u) | 0x100u)) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (!cpu.step((32u << 26u) | (7u << 21u) | 0x100u) || cpu.gpr[7] != 0x12345678u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (!cpu.step((38u << 26u) | (6u << 21u) | 0x104u)) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (!cpu.step((34u << 26u) | (8u << 21u) | 0x104u) || cpu.gpr[8] != 0x78u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     // Update-form word operations update RA only after successful memory access.
     cpu.gpr[22] = 0x180u; cpu.gpr[23] = 0xabcdef01u;
     const std::uint32_t stwu = (37u << 26u) | (23u << 21u) | (22u << 16u) | 0x20u;
-    if (!cpu.step(stwu) || cpu.gpr[22] != 0x1a0u) return false;
+    if (!cpu.step(stwu) || cpu.gpr[22] != 0x1a0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[22] = 0x180u;
     const std::uint32_t lwzu = (33u << 26u) | (24u << 21u) | (22u << 16u) | 0x20u;
-    if (!cpu.step(lwzu) || cpu.gpr[24] != 0xabcdef01u || cpu.gpr[22] != 0x1a0u) return false;
+    if (!cpu.step(lwzu) || cpu.gpr[24] != 0xabcdef01u || cpu.gpr[22] != 0x1a0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const auto update_fault_pc = cpu.pc;
     cpu.gpr[22] = 0x00100000u;
-    if (cpu.step(lwzu) || cpu.pc != update_fault_pc || cpu.gpr[22] != 0x00100000u) return false;
+    if (cpu.step(lwzu) || cpu.pc != update_fault_pc || cpu.gpr[22] != 0x00100000u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const std::uint32_t invalid_lwzu = (33u << 26u) | (22u << 21u) | (22u << 16u);
-    if (cpu.step(invalid_lwzu) || cpu.pc != update_fault_pc) return false;
+    if (cpu.step(invalid_lwzu) || cpu.pc != update_fault_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const std::uint32_t failing_stwu = (37u << 26u) | (23u << 21u) | (22u << 16u) | 0x20u;
     if (cpu.step_detailed(failing_stwu) != StepResult::MemoryOutOfBounds ||
-        cpu.pc != update_fault_pc || cpu.gpr[22] != 0x00100000u) return false;
+        cpu.pc != update_fault_pc || cpu.gpr[22] != 0x00100000u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[22] = 0x180u;
     // Halfword loads/stores use big-endian order and distinguish zero/sign extension.
     cpu.gpr[9] = 0x000080feu;
-    if (!cpu.step((44u << 26u) | (9u << 21u) | 0x108u)) return false; // sth
-    if (!cpu.step((40u << 26u) | (10u << 21u) | 0x108u) || cpu.gpr[10] != 0x80feu) return false; // lhz
+    if (!cpu.step((44u << 26u) | (9u << 21u) | 0x108u)) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // sth
+    if (!cpu.step((40u << 26u) | (10u << 21u) | 0x108u) || cpu.gpr[10] != 0x80feu) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // lhz
     if (!cpu.step((42u << 26u) | (11u << 21u) | 0x108u) ||
-        cpu.gpr[11] != 0xffffffffffff80feull) return false; // lha
+        cpu.gpr[11] != 0xffffffffffff80feull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // lha
     const auto halfword_pc = cpu.pc;
-    if (cpu.step((40u << 26u) | (12u << 21u) | 0x109u) || cpu.pc != halfword_pc) return false;
+    if (cpu.step((40u << 26u) | (12u << 21u) | 0x109u) || cpu.pc != halfword_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const auto pc_before_fault = cpu.pc;
-    if (cpu.step((32u << 26u) | (9u << 21u) | 0xffffu) || cpu.pc != pc_before_fault) return false;
+    if (cpu.step((32u << 26u) | (9u << 21u) | 0xffffu) || cpu.pc != pc_before_fault) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const std::uint32_t branch_pc = static_cast<std::uint32_t>(cpu.pc);
-    if (!cpu.step((18u << 26u) | 9u) || cpu.pc != branch_pc + 8u || cpu.lr != branch_pc + 4u) return false;
+    if (!cpu.step((18u << 26u) | 9u) || cpu.pc != branch_pc + 8u || cpu.lr != branch_pc + 4u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     // X-form integer arithmetic and logical instructions.
     cpu.gpr[10] = 19u; cpu.gpr[11] = 7u;
     const auto xform = [](unsigned rt, unsigned ra, unsigned rb, unsigned xo) {
         return (31u << 26u) | (rt << 21u) | (ra << 16u) | (rb << 11u) | (xo << 1u);
     };
-    if (!cpu.step(xform(10, 12, 11, 266)) || cpu.gpr[12] != 26u) return false;
-    if (!cpu.step(xform(11, 13, 10, 40)) || cpu.gpr[13] != 12u) return false;
-    if (!cpu.step(xform(10, 14, 11, 28)) || cpu.gpr[14] != 3u) return false;
-    if (!cpu.step(xform(10, 15, 11, 444)) || cpu.gpr[15] != 23u) return false;
-    if (!cpu.step(xform(10, 16, 11, 316)) || cpu.gpr[16] != 20u) return false;
+    if (!cpu.step(xform(10, 12, 11, 266)) || cpu.gpr[12] != 26u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (!cpu.step(xform(11, 13, 10, 40)) || cpu.gpr[13] != 12u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (!cpu.step(xform(10, 14, 11, 28)) || cpu.gpr[14] != 3u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (!cpu.step(xform(10, 15, 11, 444)) || cpu.gpr[15] != 23u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (!cpu.step(xform(10, 16, 11, 316)) || cpu.gpr[16] != 20u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // neg uses the architectural RT destination and RA source fields.
     cpu.xer = 0u;
     cpu.gpr[12] = 5u;
     if (!cpu.step(xform(10, 12, 0, 104)) ||
-        cpu.gpr[10] != 0xfffffffffffffffbull) return false;
+        cpu.gpr[10] != 0xfffffffffffffffbull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[12] = 0x8000000000000000ull;
     if (!cpu.step(xform(11, 12, 0, 104) | 1u) ||
         cpu.gpr[11] != 0x8000000000000000ull ||
-        ((cpu.cr >> 28u) & 0xfu) != 8u) return false;
+        ((cpu.cr >> 28u) & 0xfu) != 8u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[12] = 0u;
     if (!cpu.step(xform(13, 12, 0, 104) | 1u) ||
-        cpu.gpr[13] != 0u || ((cpu.cr >> 28u) & 0xfu) != 2u) return false;
+        cpu.gpr[13] != 0u || ((cpu.cr >> 28u) & 0xfu) != 2u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const auto neg_invalid_pc = cpu.pc;
-    if (cpu.step(xform(14, 12, 1, 104)) || cpu.pc != neg_invalid_pc) return false;
+    if (cpu.step(xform(14, 12, 1, 104)) || cpu.pc != neg_invalid_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // popcntb reads RS, writes RA, and does not have a record form.
     cpu.xer = 0u;
@@ -220,27 +221,27 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[10] = 0xff00f00f01020408ull;
     if (!cpu.step(xform(10, 12, 0, 122)) ||
         cpu.gpr[12] != 0x0800040401010101ull ||
-        cpu.cr != 0x12345678u) return false;
+        cpu.cr != 0x12345678u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[11] = 0xffffffffffffffffull;
     if (!cpu.step(xform(11, 13, 0, 122)) ||
         cpu.gpr[13] != 0x0808080808080808ull ||
-        cpu.cr != 0x12345678u) return false;
+        cpu.cr != 0x12345678u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const auto popcntb_invalid_pc = cpu.pc;
-    if (cpu.step(xform(11, 14, 0, 122) | 1u) || cpu.pc != popcntb_invalid_pc) return false;
-    if (cpu.step(xform(11, 14, 1, 122)) || cpu.pc != popcntb_invalid_pc) return false;
+    if (cpu.step(xform(11, 14, 0, 122) | 1u) || cpu.pc != popcntb_invalid_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (cpu.step(xform(11, 14, 1, 122)) || cpu.pc != popcntb_invalid_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // popcntw independently counts the high and low 32-bit words.
     cpu.gpr[10] = 0xffffffff0000000full;
     if (!cpu.step(xform(10, 12, 0, 378)) ||
-        cpu.gpr[12] != 0x0000002000000004ull) return false;
+        cpu.gpr[12] != 0x0000002000000004ull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[10] = 0x8000000000000001ull;
     if (!cpu.step(xform(10, 12, 0, 378)) ||
-        cpu.gpr[12] != 0x0000000100000001ull) return false;
+        cpu.gpr[12] != 0x0000000100000001ull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[10] = 0u;
-    if (!cpu.step(xform(10, 12, 0, 378)) || cpu.gpr[12] != 0u) return false;
+    if (!cpu.step(xform(10, 12, 0, 378)) || cpu.gpr[12] != 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const auto popcntw_invalid_pc = cpu.pc;
-    if (cpu.step(xform(10, 12, 0, 378) | 1u) || cpu.pc != popcntw_invalid_pc) return false;
-    if (cpu.step(xform(10, 12, 1, 378)) || cpu.pc != popcntw_invalid_pc) return false;
+    if (cpu.step(xform(10, 12, 0, 378) | 1u) || cpu.pc != popcntw_invalid_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (cpu.step(xform(10, 12, 1, 378)) || cpu.pc != popcntw_invalid_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // addo sets OV and sticky SO on signed overflow; Rc copies SO into CR0.
     cpu.xer = 0u;
@@ -249,12 +250,12 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(xform(10, 12, 11, 778) | 1u) ||
         cpu.gpr[12] != 0x8000000000000000ull ||
         (cpu.xer & 0xc0000000u) != 0xc0000000u ||
-        ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
+        ((cpu.cr >> 28u) & 0xfu) != 9u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     // A subsequent non-overflowing addo clears OV but keeps SO sticky.
     cpu.gpr[10] = 1u; cpu.gpr[11] = 1u;
     if (!cpu.step(xform(10, 12, 11, 778) | 1u) ||
         cpu.gpr[12] != 2u || (cpu.xer & 0xc0000000u) != 0x80000000u ||
-        ((cpu.cr >> 28u) & 0xfu) != 5u) return false;
+        ((cpu.cr >> 28u) & 0xfu) != 5u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // subfo detects signed overflow for RB - RA.
     cpu.xer = 0u;
@@ -263,67 +264,67 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(xform(10, 12, 11, 552) | 1u) ||
         cpu.gpr[12] != 0x8000000000000000ull ||
         (cpu.xer & 0xc0000000u) != 0xc0000000u ||
-        ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
+        ((cpu.cr >> 28u) & 0xfu) != 9u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // Carry arithmetic: addc exposes unsigned carry-out in XER[CA].
     cpu.xer = 0u;
     cpu.gpr[10] = 0xffffffffffffffffull;
     cpu.gpr[11] = 1u;
     if (!cpu.step(xform(10, 12, 11, 10)) || cpu.gpr[12] != 0u ||
-        (cpu.xer & 0x20000000u) == 0u) return false;
+        (cpu.xer & 0x20000000u) == 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[10] = 10u; cpu.gpr[11] = 7u;
     if (!cpu.step(xform(10, 12, 11, 10)) || cpu.gpr[12] != 17u ||
-        (cpu.xer & 0x20000000u) != 0u) return false;
+        (cpu.xer & 0x20000000u) != 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // subfc sets CA when RB >= RA and clears it when an unsigned borrow occurs.
     cpu.gpr[10] = 3u; cpu.gpr[11] = 5u;
     if (!cpu.step(xform(10, 12, 11, 8)) || cpu.gpr[12] != 2u ||
-        (cpu.xer & 0x20000000u) == 0u) return false;
+        (cpu.xer & 0x20000000u) == 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[10] = 5u; cpu.gpr[11] = 3u;
     if (!cpu.step(xform(10, 12, 11, 8)) ||
         cpu.gpr[12] != 0xfffffffffffffffeull ||
-        (cpu.xer & 0x20000000u) != 0u) return false;
+        (cpu.xer & 0x20000000u) != 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // addze adds XER[CA]; addme adds XER[CA] - 1. Both refresh CA.
     cpu.xer = 0x20000000u;
     cpu.gpr[10] = 0xffffffffffffffffull;
     if (!cpu.step(xform(10, 12, 0, 202)) || cpu.gpr[12] != 0u ||
-        (cpu.xer & 0x20000000u) == 0u) return false;
+        (cpu.xer & 0x20000000u) == 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[10] = 5u;
     if (!cpu.step(xform(10, 12, 0, 202)) || cpu.gpr[12] != 6u ||
-        (cpu.xer & 0x20000000u) != 0u) return false;
+        (cpu.xer & 0x20000000u) != 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.xer = 0u; cpu.gpr[10] = 0u;
     if (!cpu.step(xform(10, 12, 0, 234)) ||
         cpu.gpr[12] != 0xffffffffffffffffull ||
-        (cpu.xer & 0x20000000u) != 0u) return false;
+        (cpu.xer & 0x20000000u) != 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.xer = 0x20000000u;
     if (!cpu.step(xform(10, 12, 0, 234)) || cpu.gpr[12] != 0u ||
-        (cpu.xer & 0x20000000u) == 0u) return false;
+        (cpu.xer & 0x20000000u) == 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.xer = 0u; cpu.gpr[10] = 5u;
     if (!cpu.step(xform(10, 12, 0, 234)) || cpu.gpr[12] != 4u ||
-        (cpu.xer & 0x20000000u) == 0u) return false;
+        (cpu.xer & 0x20000000u) == 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // cntlzd counts leading zero bits across the complete 64-bit register.
     cpu.gpr[10] = 0u;
-    if (!cpu.step(xform(10, 12, 0, 58)) || cpu.gpr[12] != 64u) return false;
+    if (!cpu.step(xform(10, 12, 0, 58)) || cpu.gpr[12] != 64u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[10] = 0x8000000000000000ull;
-    if (!cpu.step(xform(10, 12, 0, 58)) || cpu.gpr[12] != 0u) return false;
+    if (!cpu.step(xform(10, 12, 0, 58)) || cpu.gpr[12] != 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[10] = 0x0000000100000000ull;
-    if (!cpu.step(xform(10, 12, 0, 58)) || cpu.gpr[12] != 31u) return false;
+    if (!cpu.step(xform(10, 12, 0, 58)) || cpu.gpr[12] != 31u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[10] = 1u;
     if (!cpu.step(xform(10, 12, 0, 58) | 1u) || cpu.gpr[12] != 63u ||
-        ((cpu.cr >> 28u) & 0xfu) != 4u) return false;
+        ((cpu.cr >> 28u) & 0xfu) != 4u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // cntlzw counts leading zero bits in the low 32-bit word.
     cpu.gpr[10] = 0u;
-    if (!cpu.step(xform(10, 12, 0, 26)) || cpu.gpr[12] != 32u) return false;
+    if (!cpu.step(xform(10, 12, 0, 26)) || cpu.gpr[12] != 32u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[10] = 0x80000000u;
-    if (!cpu.step(xform(10, 12, 0, 26)) || cpu.gpr[12] != 0u) return false;
+    if (!cpu.step(xform(10, 12, 0, 26)) || cpu.gpr[12] != 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[10] = 0x00010000u;
-    if (!cpu.step(xform(10, 12, 0, 26)) || cpu.gpr[12] != 15u) return false;
+    if (!cpu.step(xform(10, 12, 0, 26)) || cpu.gpr[12] != 15u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[10] = 0x00000001u;
     if (!cpu.step(xform(10, 12, 0, 26) | 1u) || cpu.gpr[12] != 31u ||
-        ((cpu.cr >> 28u) & 0xfu) != 4u) return false;
+        ((cpu.cr >> 28u) & 0xfu) != 4u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // Word rotate/mask instructions operate on the low 32 bits and zero-extend.
     const auto rotate_mask = [](unsigned op, unsigned rs, unsigned ra,
@@ -333,57 +334,57 @@ bool run_cpu_smoke_tests() {
     };
     cpu.gpr[10] = 0x12345678u;
     if (!cpu.step(rotate_mask(21, 10, 12, 8, 0, 31)) ||
-        cpu.gpr[12] != 0x34567812u) return false; // rlwinm
+        cpu.gpr[12] != 0x34567812u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // rlwinm
     cpu.gpr[11] = 0xaaaaaaaau;
     if (!cpu.step(rotate_mask(20, 10, 11, 0, 0, 7)) ||
-        cpu.gpr[11] != 0x12aaaaaau) return false; // rlwimi
+        cpu.gpr[11] != 0x12aaaaaau) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // rlwimi
     cpu.gpr[13] = 5u;
     if (!cpu.step(rotate_mask(23, 10, 14, 13, 0, 31)) ||
-        cpu.gpr[14] != 0x468acf02u) return false; // rlwnm
+        cpu.gpr[14] != 0x468acf02u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // rlwnm
 
     // Word shifts: logical shifts zero-extend and arithmetic shifts sign-extend.
     const auto shift_xform = [](unsigned rs, unsigned ra, unsigned rb, unsigned xo) {
         return (31u << 26u) | (rs << 21u) | (ra << 16u) | (rb << 11u) | (xo << 1u);
     };
     cpu.gpr[10] = 0x12345678u; cpu.gpr[11] = 8u;
-    if (!cpu.step(shift_xform(10, 12, 11, 24)) || cpu.gpr[12] != 0x34567800u) return false;
-    if (!cpu.step(shift_xform(10, 13, 11, 536)) || cpu.gpr[13] != 0x00123456u) return false;
+    if (!cpu.step(shift_xform(10, 12, 11, 24)) || cpu.gpr[12] != 0x34567800u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (!cpu.step(shift_xform(10, 13, 11, 536)) || cpu.gpr[13] != 0x00123456u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[11] = 32u;
-    if (!cpu.step(shift_xform(10, 14, 11, 24)) || cpu.gpr[14] != 0u) return false;
-    if (!cpu.step(shift_xform(10, 14, 11, 536)) || cpu.gpr[14] != 0u) return false;
+    if (!cpu.step(shift_xform(10, 14, 11, 24)) || cpu.gpr[14] != 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (!cpu.step(shift_xform(10, 14, 11, 536)) || cpu.gpr[14] != 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[10] = 0x80000001u; cpu.gpr[11] = 1u; cpu.xer = 0u;
     if (!cpu.step(shift_xform(10, 15, 11, 792)) ||
-        cpu.gpr[15] != 0xffffffffc0000000ull || (cpu.xer & 0x20000000u) == 0u) return false;
+        cpu.gpr[15] != 0xffffffffc0000000ull || (cpu.xer & 0x20000000u) == 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[11] = 32u;
-    if (!cpu.step(shift_xform(10, 16, 11, 792)) || cpu.gpr[16] != 0xffffffffffffffffull) return false;
+    if (!cpu.step(shift_xform(10, 16, 11, 792)) || cpu.gpr[16] != 0xffffffffffffffffull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[10] = 0x8000000fu; cpu.xer = 0u;
     if (!cpu.step(shift_xform(10, 17, 4u, 824)) ||
-        cpu.gpr[17] != 0xfffffffff8000000ull || (cpu.xer & 0x20000000u) == 0u) return false;
+        cpu.gpr[17] != 0xfffffffff8000000ull || (cpu.xer & 0x20000000u) == 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // Doubleword shifts use the low six bits; a set high shift bit produces zero.
     cpu.gpr[10] = 0x0123456789abcdefull; cpu.gpr[11] = 4u;
     if (!cpu.step(shift_xform(10, 18, 11, 27)) ||
-        cpu.gpr[18] != 0x123456789abcdef0ull) return false; // sld
+        cpu.gpr[18] != 0x123456789abcdef0ull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // sld
     if (!cpu.step(shift_xform(10, 19, 11, 539)) ||
-        cpu.gpr[19] != 0x00123456789abcdeull) return false; // srd
+        cpu.gpr[19] != 0x00123456789abcdeull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // srd
     cpu.gpr[11] = 32u;
-    if (!cpu.step(shift_xform(10, 20, 11, 27)) || cpu.gpr[20] != 0u) return false;
-    if (!cpu.step(shift_xform(10, 21, 11, 539)) || cpu.gpr[21] != 0u) return false;
+    if (!cpu.step(shift_xform(10, 20, 11, 27)) || cpu.gpr[20] != 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
+    if (!cpu.step(shift_xform(10, 21, 11, 539)) || cpu.gpr[21] != 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // 64-bit arithmetic right shift sign-extends and records discarded one bits in CA.
     cpu.gpr[10] = 0x8000000000000001ull; cpu.gpr[11] = 1u; cpu.xer = 0u;
     if (!cpu.step(shift_xform(10, 22, 11, 794)) ||
-        cpu.gpr[22] != 0xc000000000000000ull || (cpu.xer & 0x20000000u) == 0u) return false;
+        cpu.gpr[22] != 0xc000000000000000ull || (cpu.xer & 0x20000000u) == 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[10] = 0x7fffffffffffffffull; cpu.gpr[11] = 4u; cpu.xer = 0u;
     if (!cpu.step(shift_xform(10, 23, 11, 794)) ||
-        cpu.gpr[23] != 0x07ffffffffffffffull || (cpu.xer & 0x20000000u) != 0u) return false;
+        cpu.gpr[23] != 0x07ffffffffffffffull || (cpu.xer & 0x20000000u) != 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     // The register shift count is the low six bits: 64 wraps to zero.
     cpu.gpr[10] = 0x8000000000000000ull; cpu.gpr[11] = 64u; cpu.xer = 0u;
     if (!cpu.step(shift_xform(10, 24, 11, 794)) ||
-        cpu.gpr[24] != 0x8000000000000000ull || (cpu.xer & 0x20000000u) != 0u) return false;
+        cpu.gpr[24] != 0x8000000000000000ull || (cpu.xer & 0x20000000u) != 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[10] = 0x8000000000000001ull; cpu.gpr[11] = 65u; cpu.xer = 0u;
     if (!cpu.step(shift_xform(10, 25, 11, 794)) ||
-        cpu.gpr[25] != 0xc000000000000000ull || (cpu.xer & 0x20000000u) == 0u) return false;
+        cpu.gpr[25] != 0xc000000000000000ull || (cpu.xer & 0x20000000u) == 0u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // Sign-extension instructions extend the selected low-width value to 64 bits.
     const auto sign_extend_xform = [](unsigned rs, unsigned ra, unsigned xo, bool record = false) {
@@ -392,14 +393,14 @@ bool run_cpu_smoke_tests() {
     };
     cpu.gpr[10] = 0x123456789abc80ffull;
     if (!cpu.step(sign_extend_xform(10, 26, 954)) ||
-        cpu.gpr[26] != 0xffffffffffffffffull) return false; // extsb
+        cpu.gpr[26] != 0xffffffffffffffffull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // extsb
     cpu.gpr[10] = 0x123456789abc8001ull;
     if (!cpu.step(sign_extend_xform(10, 27, 922)) ||
-        cpu.gpr[27] != 0xffffffffffff8001ull) return false; // extsh
+        cpu.gpr[27] != 0xffffffffffff8001ull) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // extsh
     cpu.gpr[10] = 0x1234567880000001ull;
     if (!cpu.step(sign_extend_xform(10, 28, 986, true)) ||
         cpu.gpr[28] != 0xffffffff80000001ull ||
-        ((cpu.cr >> 28u) & 0xfu) != 8u) return false; // extsw + Rc: LT, SO clear
+        ((cpu.cr >> 28u) & 0xfu) != 8u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false); // extsw + Rc: LT, SO clear
 
     // Clear sticky SO before tests that assert compare/record CR nibbles without SO.
     cpu.xer = 0u;
@@ -408,101 +409,101 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[20] = 3u; cpu.gpr[21] = 8u;
     const std::uint32_t cmp_reg = (31u << 26u) | (2u << 23u) |
                                   (20u << 16u) | (21u << 11u);
-    if (!cpu.step(cmp_reg) || ((cpu.cr >> 20u) & 0xfu) != 8u) return false;
+    if (!cpu.step(cmp_reg) || ((cpu.cr >> 20u) & 0xfu) != 8u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[20] = 9u; cpu.gpr[21] = 8u;
     const std::uint32_t cmpl_reg = (31u << 26u) | (2u << 23u) |
                                    (20u << 16u) | (21u << 11u) | (32u << 1u);
-    if (!cpu.step(cmpl_reg) || ((cpu.cr >> 20u) & 0xfu) != 4u) return false;
+    if (!cpu.step(cmpl_reg) || ((cpu.cr >> 20u) & 0xfu) != 4u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // 64-bit unsigned register compare sees bits above the low word.
     cpu.gpr[20] = 0x0000000100000000ull;
     cpu.gpr[21] = 0x00000000ffffffffull;
     const std::uint32_t cmpld = (31u << 26u) | (2u << 23u) | (1u << 21u) |
                                 (20u << 16u) | (21u << 11u) | (32u << 1u);
-    if (!cpu.step(cmpld) || ((cpu.cr >> 20u) & 0xfu) != 4u) return false;
+    if (!cpu.step(cmpld) || ((cpu.cr >> 20u) & 0xfu) != 4u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[20] = 0x00000000ffffffffull;
     cpu.gpr[21] = 0x0000000100000000ull;
-    if (!cpu.step(cmpld) || ((cpu.cr >> 20u) & 0xfu) != 8u) return false;
+    if (!cpu.step(cmpld) || ((cpu.cr >> 20u) & 0xfu) != 8u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[20] = cpu.gpr[21];
-    if (!cpu.step(cmpld) || ((cpu.cr >> 20u) & 0xfu) != 2u) return false;
+    if (!cpu.step(cmpld) || ((cpu.cr >> 20u) & 0xfu) != 2u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // cmpldi compares the full 64-bit register against a zero-extended immediate.
     cpu.gpr[22] = 0x0000000100000005ull;
     const std::uint32_t cmpldi = (10u << 26u) | (2u << 23u) | (1u << 21u) |
                                  (22u << 16u) | 0xffffu;
-    if (!cpu.step(cmpldi) || ((cpu.cr >> 20u) & 0xfu) != 4u) return false;
+    if (!cpu.step(cmpldi) || ((cpu.cr >> 20u) & 0xfu) != 4u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[22] = 5u;
-    if (!cpu.step(cmpldi) || ((cpu.cr >> 20u) & 0xfu) != 8u) return false;
+    if (!cpu.step(cmpldi) || ((cpu.cr >> 20u) & 0xfu) != 8u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[22] = 0xffffu;
-    if (!cpu.step(cmpldi) || ((cpu.cr >> 20u) & 0xfu) != 2u) return false;
+    if (!cpu.step(cmpldi) || ((cpu.cr >> 20u) & 0xfu) != 2u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // Signed 64-bit register and immediate comparisons preserve the high word.
     cpu.gpr[20] = 0xffffffffffffffffull; // -1
     cpu.gpr[21] = 1u;
     const std::uint32_t cmpd = (31u << 26u) | (2u << 23u) | (1u << 21u) |
                                (20u << 16u) | (21u << 11u);
-    if (!cpu.step(cmpd) || ((cpu.cr >> 20u) & 0xfu) != 8u) return false;
+    if (!cpu.step(cmpd) || ((cpu.cr >> 20u) & 0xfu) != 8u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[20] = 0x0000000100000000ull;
     cpu.gpr[21] = 0x00000000ffffffffull;
-    if (!cpu.step(cmpd) || ((cpu.cr >> 20u) & 0xfu) != 4u) return false;
+    if (!cpu.step(cmpd) || ((cpu.cr >> 20u) & 0xfu) != 4u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[20] = 0x8000000000000000ull;
     cpu.gpr[21] = 0x8000000000000000ull;
-    if (!cpu.step(cmpd) || ((cpu.cr >> 20u) & 0xfu) != 2u) return false;
+    if (!cpu.step(cmpd) || ((cpu.cr >> 20u) & 0xfu) != 2u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[22] = 0xffffffffffffffffull;
     const std::uint32_t cmpdi = (11u << 26u) | (2u << 23u) | (1u << 21u) |
                                 (22u << 16u) | 1u;
-    if (!cpu.step(cmpdi) || ((cpu.cr >> 20u) & 0xfu) != 8u) return false;
+    if (!cpu.step(cmpdi) || ((cpu.cr >> 20u) & 0xfu) != 8u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[22] = 0x0000000100000001ull;
-    if (!cpu.step(cmpdi) || ((cpu.cr >> 20u) & 0xfu) != 4u) return false;
+    if (!cpu.step(cmpdi) || ((cpu.cr >> 20u) & 0xfu) != 4u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     cpu.gpr[22] = 1u;
-    if (!cpu.step(cmpdi) || ((cpu.cr >> 20u) & 0xfu) != 2u) return false;
+    if (!cpu.step(cmpdi) || ((cpu.cr >> 20u) & 0xfu) != 2u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // Compare updates CR0; bc can consume its LT bit without touching CTR.
     cpu.gpr[17] = 5u;
     const std::uint32_t cmpi_lt = (11u << 26u) | (17u << 16u) | 7u;
-    if (!cpu.step(cmpi_lt) || (cpu.cr >> 28u) != 8u) return false;
+    if (!cpu.step(cmpi_lt) || (cpu.cr >> 28u) != 8u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const auto conditional_pc = cpu.pc;
     const std::uint32_t bc_if_lt = (16u << 26u) | (18u << 21u) | 8u;
-    if (!cpu.step(bc_if_lt) || cpu.pc != conditional_pc + 8u) return false;
+    if (!cpu.step(bc_if_lt) || cpu.pc != conditional_pc + 8u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // andi. writes CR0 EQ; a branch-on-false condition skips when EQ is set.
     cpu.gpr[18] = 0u;
     if (!cpu.step((28u << 26u) | (18u << 21u) | (19u << 16u) | 0xffffu) ||
-        (cpu.cr >> 28u) != 2u) return false;
+        (cpu.cr >> 28u) != 2u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const auto eq_pc = cpu.pc;
     const std::uint32_t bc_if_not_lt = (16u << 26u) | (16u << 21u) | 8u;
-    if (!cpu.step(bc_if_not_lt) || cpu.pc != eq_pc + 8u) return false;
+    if (!cpu.step(bc_if_not_lt) || cpu.pc != eq_pc + 8u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // CTR-decrement branch: with CTR=2, bdnz-style BO=16 branches once.
     cpu.ctr = 2u;
     const auto ctr_pc = cpu.pc;
     const std::uint32_t bc_ctr_nonzero = (16u << 26u) | 8u;
-    if (!cpu.step(bc_ctr_nonzero) || cpu.ctr != 1u || cpu.pc != ctr_pc + 8u) return false;
+    if (!cpu.step(bc_ctr_nonzero) || cpu.ctr != 1u || cpu.pc != ctr_pc + 8u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // bclrl branches to the old aligned LR, then stores the return address.
     cpu.lr = 0x2347u;
     const auto link_return_address = cpu.pc + 4u;
     const std::uint32_t bclrl = (19u << 26u) | (20u << 21u) | (16u << 1u) | 1u;
-    if (!cpu.step(bclrl) || cpu.pc != 0x2344u || cpu.lr != link_return_address) return false;
+    if (!cpu.step(bclrl) || cpu.pc != 0x2344u || cpu.lr != link_return_address) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     // A failed CR condition falls through without changing LR.
     cpu.lr = 0x3457u; cpu.ctr = 2u; cpu.cr = 0u;
     const auto fallthrough_pc = cpu.pc;
     const std::uint32_t bclr_if_cr_bit_set = (19u << 26u) | (2u << 21u) | (16u << 1u);
     if (!cpu.step(bclr_if_cr_bit_set) || cpu.pc != fallthrough_pc + 4u ||
-        cpu.lr != 0x3457u || cpu.ctr != 1u) return false;
+        cpu.lr != 0x3457u || cpu.ctr != 1u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     // bcctr branches through the old CTR value; bctrl also writes LR.
     cpu.ctr = 0x4567u; cpu.cr = 0u;
     const auto ctr_target_return = cpu.pc + 4u;
     const std::uint32_t bctrl = (19u << 26u) | (20u << 21u) | (528u << 1u) | 1u;
-    if (!cpu.step(bctrl) || cpu.pc != 0x4564u || cpu.lr != ctr_target_return) return false;
+    if (!cpu.step(bctrl) || cpu.pc != 0x4564u || cpu.lr != ctr_target_return) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     // bcctr rejects BO encodings that would request CTR decrement/testing.
     const auto bcctr_pc = cpu.pc;
     const std::uint32_t invalid_bcctr = (19u << 26u) | (528u << 1u);
-    if (cpu.step(invalid_bcctr) || cpu.pc != bcctr_pc) return false;
+    if (cpu.step(invalid_bcctr) || cpu.pc != bcctr_pc) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
 
     const std::array<std::uint8_t, 4> bytes{{0x38, 0x60, 0x00, 0x2a}};
-    if (PpcCpu::decode_big_endian(bytes) != ((14u << 26u) | (3u << 21u) | 42u)) return false;
+    if (PpcCpu::decode_big_endian(bytes) != ((14u << 26u) | (3u << 21u) | 42u)) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     const auto before = cpu.pc;
     return !cpu.step(0u) && cpu.pc == before;
 }
@@ -518,7 +519,7 @@ bool run_xex_header_tests() {
     Xex2HeaderInfo info;
     if (!inspect_xex2_header(bytes, info) || info.module_flags != 1u ||
         info.image_offset != 0x20u || info.security_info_offset != 0x30u ||
-        info.optional_headers.size() != 2u) return false;
+        info.optional_headers.size() != 2u) do { std::fprintf(stderr, "CPU smoke test failed at line %d\\n", __LINE__); return false; } while (false);
     bytes[0]='N';
     return !inspect_xex2_header(bytes, info);
 }
