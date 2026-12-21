@@ -327,6 +327,30 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             arithmetic_destination = true;
             break;
         }
+        case 136: { // subfe: RT = ~RA + RB + XER[CA]
+            const std::uint64_t lhs = ~gpr[ra], rhs = gpr[rb];
+            const std::uint64_t carry_in = (xer & 0x20000000u) != 0u ? 1u : 0u;
+            const std::uint64_t partial = lhs + rhs;
+            const bool carry_first = partial < lhs;
+            result = partial + carry_in;
+            const bool carry_second = result < partial;
+            xer = (xer & ~0x20000000u) |
+                  ((carry_first || carry_second) ? 0x20000000u : 0u);
+            arithmetic_destination = true;
+            break;
+        }
+        case 138: { // adde: RT = RA + RB + XER[CA]
+            const std::uint64_t lhs = gpr[ra], rhs = gpr[rb];
+            const std::uint64_t carry_in = (xer & 0x20000000u) != 0u ? 1u : 0u;
+            const std::uint64_t partial = lhs + rhs;
+            const bool carry_first = partial < lhs;
+            result = partial + carry_in;
+            const bool carry_second = result < partial;
+            xer = (xer & ~0x20000000u) |
+                  ((carry_first || carry_second) ? 0x20000000u : 0u);
+            arithmetic_destination = true;
+            break;
+        }
         case 8: case 520: { // subfc / subfco: RB - RA, CA means no unsigned borrow
             const std::uint64_t lhs = gpr[ra], rhs = gpr[rb];
             result = rhs - lhs;
