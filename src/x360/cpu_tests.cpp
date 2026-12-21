@@ -188,12 +188,13 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[10] = 0x7fffffffffffffffull; cpu.gpr[11] = 4u; cpu.xer = 0u;
     if (!cpu.step(shift_xform(10, 23, 11, 794)) ||
         cpu.gpr[23] != 0x07ffffffffffffffull || (cpu.xer & 0x20000000u) != 0u) return false;
+    // The register shift count is the low six bits: 64 wraps to zero.
     cpu.gpr[10] = 0x8000000000000000ull; cpu.gpr[11] = 64u; cpu.xer = 0u;
     if (!cpu.step(shift_xform(10, 24, 11, 794)) ||
-        cpu.gpr[24] != 0xffffffffffffffffull || (cpu.xer & 0x20000000u) != 0u) return false;
-    cpu.gpr[10] = 0x8000000000000001ull; cpu.gpr[11] = 64u; cpu.xer = 0u;
+        cpu.gpr[24] != 0x8000000000000000ull || (cpu.xer & 0x20000000u) != 0u) return false;
+    cpu.gpr[10] = 0x8000000000000001ull; cpu.gpr[11] = 65u; cpu.xer = 0u;
     if (!cpu.step(shift_xform(10, 25, 11, 794)) ||
-        cpu.gpr[25] != 0xffffffffffffffffull || (cpu.xer & 0x20000000u) == 0u) return false;
+        cpu.gpr[25] != 0xc000000000000000ull || (cpu.xer & 0x20000000u) == 0u) return false;
 
     // Clear sticky SO before tests that assert compare/record CR nibbles without SO.
     cpu.xer = 0u;
