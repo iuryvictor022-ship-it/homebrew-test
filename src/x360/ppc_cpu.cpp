@@ -693,7 +693,7 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         if (link) lr = next_pc;
         if (ctr_ok && condition_ok) {
             pc = absolute ? static_cast<std::uint64_t>(signed_displacement)
-                          : static_cast<std::uint64_t>(static_cast<std::int64_t>(pc) + signed_displacement);
+                          : pc + static_cast<std::uint64_t>(signed_displacement);
         } else {
             pc = next_pc;
         }
