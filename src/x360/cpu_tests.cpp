@@ -1151,7 +1151,7 @@ bool run_cpu_smoke_tests() {
     if (indexed_cpu.step_detailed(make_indexed(15u, 3u, 4u, 534u)) != StepResult::MemoryMisaligned ||
         indexed_cpu.gpr[15] != 0xfeedfaceu || indexed_cpu.pc != 0x70u)
         X360_TEST_FAIL();
-    indexed_cpu.gpr[4] = 0u;
+    indexed_cpu.gpr[3] = 0x100u; indexed_cpu.gpr[4] = 0u; indexed_cpu.pc = 0u;
 
     if (indexed_cpu.step_detailed(make_indexed(5u, 3u, 4u, 23u)) != StepResult::Executed ||
         indexed_cpu.gpr[5] != 0x89abcdefu || indexed_cpu.gpr[3] != 0x100u ||
