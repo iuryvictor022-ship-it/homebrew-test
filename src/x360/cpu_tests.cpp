@@ -78,7 +78,43 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(mulld(13, 9, 10, true)) || cpu.gpr[13] != 0u ||
         ((cpu.cr >> 28u) & 0xfu) != 3u) return false; // EQ with sticky SO
     const auto mulld_pc = cpu.pc;
-    if (cpu.step(mulld(14, 9, 10) | (1u << 10u)) || cpu.pc != mulld_pc) return false; // OE form not yet supported
+    if (cpu.step(mulld(14, 9, 10) | (1u << 10u)) || cpu.pc != mulld_pc) return false; // OE form is reserved here
+
+    // mullw multiplies signed low words, keeps the low 32 bits, then sign-extends.
+    const auto mullw = [](unsigned rt, unsigned ra, unsigned rb, bool record = false) {
+        return (31u << 26u) | (rt << 21u) | (ra << 16u) |
+               (rb << 11u) | (235u << 1u) | (record ? 1u : 0u);
+    };
+    cpu.gpr[9] = 0x0000000100000003ull; cpu.gpr[10] = 7u;
+    cpu.cr = 0x76543210u; cpu.xer = 0x80000000u;
+    if (!cpu.step(mullw(11, 9, 10)) || cpu.gpr[11] != 21u ||
+        cpu.cr != 0x76543210u || cpu.xer != 0x80000000u) return false;
+    cpu.gpr[9] = 0xffffffffu; cpu.gpr[10] = 2u;
+    if (!cpu.step(mullw(12, 9, 10)) ||
+        cpu.gpr[12] != 0xfffffffffffffffeull) return false;
+    cpu.gpr[9] = 0x7fffffffu; cpu.gpr[10] = 2u;
+    if (!cpu.step(mullw(13, 9, 10, true)) ||
+        cpu.gpr[13] != 0xfffffffffffffffeull ||
+        ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
+    const auto mullw_pc = cpu.pc;
+    if (cpu.step(mullw(14, 9, 10) | (1u << 10u)) || cpu.pc != mullw_pc) return false; // OE unsupported
+
+    // mulhd returns the high 64 bits of a signed 128-bit product.
+    const auto mulhd = [](unsigned rt, unsigned ra, unsigned rb, bool record = false) {
+        return (31u << 26u) | (rt << 21u) | (ra << 16u) |
+               (rb << 11u) | (73u << 1u) | (record ? 1u : 0u);
+    };
+    cpu.gpr[9] = 0x4000000000000000ull; cpu.gpr[10] = 4u;
+    cpu.cr = 0x12345678u; cpu.xer = 0x80000000u;
+    if (!cpu.step(mulhd(11, 9, 10)) || cpu.gpr[11] != 1u ||
+        cpu.cr != 0x12345678u || cpu.xer != 0x80000000u) return false;
+    cpu.gpr[9] = 0xffffffffffffffffull; cpu.gpr[10] = 2u;
+    if (!cpu.step(mulhd(12, 9, 10)) || cpu.gpr[12] != 0xffffffffffffffffull) return false;
+    cpu.gpr[9] = 0x8000000000000000ull; cpu.gpr[10] = 0x8000000000000000ull;
+    if (!cpu.step(mulhd(13, 9, 10, true)) || cpu.gpr[13] != 0x4000000000000000ull ||
+        ((cpu.cr >> 28u) & 0xfu) != 4u) return false;
+    const auto mulhd_pc = cpu.pc;
+    if (cpu.step(mulhd(14, 9, 10) | (1u << 10u)) || cpu.pc != mulhd_pc) return false; // reserved OE bit
     cpu.gpr[2] = 0x123456789abcdef0ull;
     if (!cpu.step((7u << 26u) | (8u << 21u) | (2u << 16u)) ||
         cpu.gpr[8] != 0u) return false;
