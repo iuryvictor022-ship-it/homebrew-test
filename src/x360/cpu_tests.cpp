@@ -155,6 +155,17 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(xform(10, 12, 0, 234)) || cpu.gpr[12] != 4u ||
         (cpu.xer & 0x20000000u) == 0u) return false;
 
+    // cntlzd counts leading zero bits across the complete 64-bit register.
+    cpu.gpr[10] = 0u;
+    if (!cpu.step(xform(10, 12, 0, 58)) || cpu.gpr[12] != 64u) return false;
+    cpu.gpr[10] = 0x8000000000000000ull;
+    if (!cpu.step(xform(10, 12, 0, 58)) || cpu.gpr[12] != 0u) return false;
+    cpu.gpr[10] = 0x0000000100000000ull;
+    if (!cpu.step(xform(10, 12, 0, 58)) || cpu.gpr[12] != 31u) return false;
+    cpu.gpr[10] = 1u;
+    if (!cpu.step(xform(10, 12, 0, 58) | 1u) || cpu.gpr[12] != 63u ||
+        ((cpu.cr >> 28u) & 0xfu) != 4u) return false;
+
     // cntlzw counts leading zero bits in the low 32-bit word.
     cpu.gpr[10] = 0u;
     if (!cpu.step(xform(10, 12, 0, 26)) || cpu.gpr[12] != 32u) return false;
