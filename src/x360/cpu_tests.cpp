@@ -48,6 +48,22 @@ bool run_cpu_smoke_tests() {
         mapped_bus.read32(0x100eu, mapped_word) != MemoryAccessResult::Misaligned)
         X360_TEST_FAIL();
 
+    std::uint8_t mapped_byte = 0u;
+    std::uint16_t mapped_half = 0u;
+    std::uint64_t mapped_double = 0u;
+    if (mapped_bus.write8(0x1001u, 0x5au) != MemoryAccessResult::Success ||
+        mapped_bus.read8(0x1001u, mapped_byte) != MemoryAccessResult::Success ||
+        mapped_byte != 0x5au ||
+        mapped_bus.write16(0x1002u, 0x1234u) != MemoryAccessResult::Success ||
+        mapped_bus.read16(0x1002u, mapped_half) != MemoryAccessResult::Success ||
+        mapped_half != 0x1234u ||
+        mapped_bus.write64(0x1008u, 0x0123456789abcdefull) != MemoryAccessResult::Success ||
+        mapped_bus.read64(0x1008u, mapped_double) != MemoryAccessResult::Success ||
+        mapped_double != 0x0123456789abcdefull ||
+        mapped_bus.read16(0x1001u, mapped_half) != MemoryAccessResult::Misaligned ||
+        mapped_bus.read64(0x1004u, mapped_double) != MemoryAccessResult::Misaligned)
+        X360_TEST_FAIL();
+
     // Non-power-of-two RAM sizes exercise exact-end bounds and alignment.
     GuestMemory edge_memory(9u);
     std::uint64_t edge_value = 0xfeedfacecafebeefull;
