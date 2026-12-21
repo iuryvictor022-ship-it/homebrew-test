@@ -221,6 +221,24 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             result = (amount & 0x20u) != 0u ? 0u : (gpr[rt_rs] >> amount);
             break;
         }
+        case 794: { // srad: 64-bit arithmetic right shift
+            const std::uint64_t source = gpr[rt_rs];
+            const unsigned amount = static_cast<unsigned>(gpr[rb] & 0x7fu);
+            const bool negative = (source >> 63u) != 0u;
+            if (amount >= 64u) {
+                result = negative ? 0xffffffffffffffffull : 0u;
+            } else if (amount == 0u) {
+                result = source;
+            } else {
+                result = source >> amount;
+                if (negative) result |= (~std::uint64_t{0} << (64u - amount));
+            }
+            const bool discarded_one = negative && amount != 0u &&
+                (amount >= 64u ? source != 0xffffffffffffffffull :
+                 (source & ((std::uint64_t{1} << amount) - 1u)) != 0u);
+            xer = (xer & ~0x20000000u) | (discarded_one ? 0x20000000u : 0u);
+            break;
+        }
         case 24: { // slw
             const unsigned amount = static_cast<unsigned>(gpr[rb] & 0x3fu);
             const std::uint32_t word = static_cast<std::uint32_t>(gpr[rt_rs]);
