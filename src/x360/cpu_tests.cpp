@@ -15,6 +15,7 @@ bool run_cpu_smoke_tests() {
     const std::uint32_t misaligned_lwz = (32u << 26u) | (1u << 21u) | (2u << 16u) | 1u;
     if (cpu.step_detailed(misaligned_lwz) != StepResult::MemoryMisaligned) return false;
     // Failed loads must not alter destination registers or advance the guest PC.
+    cpu.gpr[2] = 0x00100000u;
     cpu.gpr[1] = 0xfeedfaceu;
     const auto fault_pc = cpu.pc;
     if (cpu.step_detailed(bad_lwz) != StepResult::MemoryOutOfBounds ||
