@@ -72,6 +72,24 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step((8u << 26u) | (9u << 21u) | (8u << 16u) | 5u) ||
         cpu.gpr[9] != 0xfffffffffffffffbull ||
         (cpu.xer & 0x20000000u) != 0u) return false;
+    // addic adds sign-extended SI and records unsigned carry-out without touching CR.
+    cpu.gpr[8] = 5u; cpu.xer = 0x80000000u; cpu.cr = 0x76543210u;
+    if (!cpu.step((12u << 26u) | (9u << 21u) | (8u << 16u) | 10u) ||
+        cpu.gpr[9] != 15u || (cpu.xer & 0xa0000000u) != 0x80000000u ||
+        cpu.cr != 0x76543210u) return false;
+    cpu.gpr[8] = 0xffffffffffffffffull; cpu.xer = 0u;
+    if (!cpu.step((12u << 26u) | (9u << 21u) | (8u << 16u) | 1u) ||
+        cpu.gpr[9] != 0u || (cpu.xer & 0x20000000u) == 0u) return false;
+    // addic. also records CR0 and includes the sticky XER[SO] bit.
+    cpu.gpr[8] = 0u; cpu.xer = 0x80000000u; cpu.cr = 0x76543210u;
+    if (!cpu.step((13u << 26u) | (9u << 21u) | (8u << 16u) | 0xffffu) ||
+        cpu.gpr[9] != 0xffffffffffffffffull ||
+        (cpu.xer & 0xa0000000u) != 0x80000000u ||
+        ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
+    cpu.gpr[8] = 0xffffffffffffffffull; cpu.xer = 0u;
+    if (!cpu.step((13u << 26u) | (9u << 21u) | (8u << 16u) | 1u) ||
+        cpu.gpr[9] != 0u || (cpu.xer & 0x20000000u) == 0u ||
+        ((cpu.cr >> 28u) & 0xfu) != 2u) return false;
     // mulld stores the low 64 bits of a doubleword product; Rc updates CR0.
     const auto mulld = [](unsigned rt, unsigned ra, unsigned rb, bool record = false) {
         return (31u << 26u) | (rt << 21u) | (ra << 16u) |
