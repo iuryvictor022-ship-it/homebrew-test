@@ -203,6 +203,16 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
 
     if (opcode == 31u) { // selected X-form integer operations and compares
         const unsigned xo = (instruction >> 1u) & 0x3ffu;
+        // isel uses a five-bit XO plus a CR-bit selector in bits 6-10.
+        if (((instruction >> 1u) & 0x1fu) == 15u) {
+            if ((instruction & 1u) != 0u) return StepResult::InvalidForm;
+            const unsigned rb_index = (instruction >> 11u) & 31u;
+            const unsigned condition_bit = (instruction >> 6u) & 31u;
+            const bool condition = ((cr >> (31u - condition_bit)) & 1u) != 0u;
+            gpr[rt_rs] = condition ? gpr[ra] : gpr[rb_index];
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         if (xo == 0u || xo == 32u) { // cmp / cmpl
             // Bit 22 is reserved in the compare X-form encoding.
             if ((instruction & (1u << 22u)) != 0u) return StepResult::InvalidForm;
