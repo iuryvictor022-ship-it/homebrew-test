@@ -843,6 +843,36 @@ bool run_cpu_smoke_tests() {
         cpu.pc != invalid_xl_pc || cpu.lr != invalid_xl_lr ||
         cpu.ctr != invalid_xl_ctr || cpu.cr != invalid_xl_cr) X360_TEST_FAIL();
 
+    // mfspr/mtspr expose the supported XER, LR and CTR state.
+    const auto make_spr = [](unsigned xo, unsigned rt, unsigned spr) {
+        return (31u << 26u) | (rt << 21u) |
+               ((spr & 31u) << 16u) | (((spr >> 5u) & 31u) << 11u) |
+               (xo << 1u);
+    };
+    cpu.pc = 0x8000u; cpu.xer = 0xa0000000u;
+    if (!cpu.step(make_spr(339u, 5u, 1u)) ||
+        cpu.gpr[5] != 0xa0000000u || cpu.pc != 0x8004u) X360_TEST_FAIL();
+    cpu.gpr[6] = 0x60000000u;
+    if (!cpu.step(make_spr(467u, 6u, 1u)) ||
+        cpu.xer != 0x60000000u || cpu.pc != 0x8008u) X360_TEST_FAIL();
+    cpu.lr = 0x12345678u;
+    if (!cpu.step(make_spr(339u, 7u, 8u)) ||
+        cpu.gpr[7] != 0x12345678u) X360_TEST_FAIL();
+    cpu.gpr[8] = 0x87654321u;
+    if (!cpu.step(make_spr(467u, 8u, 8u)) ||
+        cpu.lr != 0x87654321u) X360_TEST_FAIL();
+    cpu.ctr = 0xabcdef00u;
+    if (!cpu.step(make_spr(339u, 9u, 9u)) ||
+        cpu.gpr[9] != 0xabcdef00u) X360_TEST_FAIL();
+    cpu.gpr[10] = 0x76543210u;
+    if (!cpu.step(make_spr(467u, 10u, 9u)) ||
+        cpu.ctr != 0x76543210u) X360_TEST_FAIL();
+    const auto spr_fault_pc = cpu.pc;
+    const auto spr_fault_xer = cpu.xer;
+    if (cpu.step_detailed(make_spr(339u, 11u, 7u)) != StepResult::InvalidInstruction ||
+        cpu.step_detailed(make_spr(467u, 11u, 7u) | 1u) != StepResult::InvalidForm ||
+        cpu.pc != spr_fault_pc || cpu.xer != spr_fault_xer) X360_TEST_FAIL();
+
     const std::array<std::uint8_t, 4> bytes{{0x38, 0x60, 0x00, 0x2a}};
     if (PpcCpu::decode_big_endian(bytes) != ((14u << 26u) | (3u << 21u) | 42u)) X360_TEST_FAIL();
     const auto before = cpu.pc;
