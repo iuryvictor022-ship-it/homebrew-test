@@ -327,7 +327,7 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             arithmetic_destination = true;
             break;
         }
-        case 136: { // subfe: RT = ~RA + RB + XER[CA]
+        case 136: case 648: { // subfe / subfeo: RT = ~RA + RB + XER[CA]
             const std::uint64_t lhs = ~gpr[ra], rhs = gpr[rb];
             const std::uint64_t carry_in = (xer & 0x20000000u) != 0u ? 1u : 0u;
             const std::uint64_t partial = lhs + rhs;
@@ -336,10 +336,21 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             const bool carry_second = result < partial;
             xer = (xer & ~0x20000000u) |
                   ((carry_first || carry_second) ? 0x20000000u : 0u);
+            if (xo == 648u) {
+                const __int128 signed_total =
+                    static_cast<__int128>(static_cast<std::int64_t>(lhs)) +
+                    static_cast<__int128>(static_cast<std::int64_t>(rhs)) +
+                    static_cast<__int128>(carry_in);
+                const bool overflow =
+                    signed_total > static_cast<__int128>(INT64_MAX) ||
+                    signed_total < static_cast<__int128>(INT64_MIN);
+                xer = (xer & ~XER_OV) | (overflow ? XER_OV : 0u);
+                if (overflow) xer |= XER_SO;
+            }
             arithmetic_destination = true;
             break;
         }
-        case 138: { // adde: RT = RA + RB + XER[CA]
+        case 138: case 650: { // adde / addeo: RT = RA + RB + XER[CA]
             const std::uint64_t lhs = gpr[ra], rhs = gpr[rb];
             const std::uint64_t carry_in = (xer & 0x20000000u) != 0u ? 1u : 0u;
             const std::uint64_t partial = lhs + rhs;
@@ -348,6 +359,17 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             const bool carry_second = result < partial;
             xer = (xer & ~0x20000000u) |
                   ((carry_first || carry_second) ? 0x20000000u : 0u);
+            if (xo == 650u) {
+                const __int128 signed_total =
+                    static_cast<__int128>(static_cast<std::int64_t>(lhs)) +
+                    static_cast<__int128>(static_cast<std::int64_t>(rhs)) +
+                    static_cast<__int128>(carry_in);
+                const bool overflow =
+                    signed_total > static_cast<__int128>(INT64_MAX) ||
+                    signed_total < static_cast<__int128>(INT64_MIN);
+                xer = (xer & ~XER_OV) | (overflow ? XER_OV : 0u);
+                if (overflow) xer |= XER_SO;
+            }
             arithmetic_destination = true;
             break;
         }
