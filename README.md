@@ -70,3 +70,5 @@ The interpreter also includes the selected sign-extension operations `extsb`, `e
 The partial PowerPC subset also covers `sld` and `srd` doubleword logical shifts. Shift amounts outside the supported low-five-bit range produce zero as specified by these instruction forms. It also includes `srad`, a 64-bit arithmetic right shift with sign extension and partial XER[CA] recording.
 
 Additional memory regression tests verify that `stb` truncates to the low byte without changing adjacent memory, byte accesses permit unaligned addresses, `lbz` clears all upper GPR bits, and `sth` writes the low halfword in big-endian byte order with a matching `lhz` readback.
+
+Byte-memory boundary tests also cover the final valid guest-RAM byte, rejection of the first out-of-range byte, preservation of a failed load's destination and PC, and preservation of memory after a failed byte store.
