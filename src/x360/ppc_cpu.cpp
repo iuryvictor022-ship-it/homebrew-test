@@ -1092,6 +1092,44 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
         pc = next_pc; return StepResult::Executed;
     }
+    case 46: { // lmw: load multiple words through GPR31
+        std::uint32_t address = 0;
+        if (!resolve_guest_address(base, static_cast<std::int16_t>(immediate), address))
+            return StepResult::MemoryOutOfBounds;
+        if ((address & 3u) != 0u) return StepResult::MemoryMisaligned;
+        const std::size_t count = 32u - rt_rs;
+        const std::size_t byte_count = count * 4u;
+        if (address > memory.size() || byte_count > memory.size() - address)
+            return StepResult::MemoryOutOfBounds;
+        std::array<std::uint32_t, 32> values{};
+        for (unsigned reg = rt_rs; reg < 32u; ++reg) {
+            const auto access = memory.read32_checked(
+                address + static_cast<std::uint32_t>((reg - rt_rs) * 4u),
+                values[reg]);
+            if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+            if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
+        }
+        for (unsigned reg = rt_rs; reg < 32u; ++reg) gpr[reg] = values[reg];
+        pc = next_pc; return StepResult::Executed;
+    }
+    case 47: { // stmw: store multiple words through GPR31
+        std::uint32_t address = 0;
+        if (!resolve_guest_address(base, static_cast<std::int16_t>(immediate), address))
+            return StepResult::MemoryOutOfBounds;
+        if ((address & 3u) != 0u) return StepResult::MemoryMisaligned;
+        const std::size_t count = 32u - rt_rs;
+        const std::size_t byte_count = count * 4u;
+        if (address > memory.size() || byte_count > memory.size() - address)
+            return StepResult::MemoryOutOfBounds;
+        for (unsigned reg = rt_rs; reg < 32u; ++reg) {
+            const auto access = memory.write32_checked(
+                address + static_cast<std::uint32_t>((reg - rt_rs) * 4u),
+                static_cast<std::uint32_t>(gpr[reg]));
+            if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+            if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
+        }
+        pc = next_pc; return StepResult::Executed;
+    }
     case 45: { // sthu (update-form halfword store)
         if (ra == 0u) return StepResult::InvalidForm;
         std::uint32_t address = 0;
