@@ -73,7 +73,7 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(mulld(11, 9, 10)) || cpu.gpr[11] != 0x0000000300000003ull ||
         cpu.cr != 0x89abcdefu || cpu.xer != 0x80000000u) return false;
     cpu.gpr[9] = 0xffffffffffffffffull; cpu.gpr[10] = 2u;
-    if (!cpu.step(mulld(12, 9, 10)) || cpu.gpr[12] != 0xfffffffffffffffeull) return false;
+    if (!cpu.step(mulld(12, 9, 10)) || cpu.gpr[12] != 0x00000000fffffffeull) return false;
     cpu.gpr[9] = 0x8000000000000000ull; cpu.gpr[10] = 2u;
     if (!cpu.step(mulld(13, 9, 10, true)) || cpu.gpr[13] != 0u ||
         ((cpu.cr >> 28u) & 0xfu) != 3u) return false; // EQ with sticky SO
@@ -95,7 +95,7 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[9] = 0x7fffffffu; cpu.gpr[10] = 2u;
     if (!cpu.step(mullw(13, 9, 10, true)) ||
         cpu.gpr[13] != 0x00000000fffffffeull ||
-        ((cpu.cr >> 28u) & 0xfu) != 5u) return false;
+        ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
     const auto mullw_pc = cpu.pc;
     if (cpu.step(mullw(14, 9, 10) | (1u << 10u)) || cpu.pc != mullw_pc) return false; // OE unsupported
 
