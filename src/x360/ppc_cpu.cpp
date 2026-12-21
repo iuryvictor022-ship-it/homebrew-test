@@ -247,6 +247,22 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
     if (opcode == 31u) { // selected X-form integer operations and compares
         const unsigned xo = (instruction >> 1u) & 0x3ffu;
         const unsigned rb = (instruction >> 11u) & 31u;
+        if (xo == 598u) { // sync family: L=0 sync, L=1 lwsync, L=2 ptesync
+            const unsigned level = (instruction >> 21u) & 3u;
+            if (level == 3u || (instruction & 0x039ff801u) != 0u)
+                return StepResult::InvalidForm;
+            // The interpreter is currently single-threaded and executes each
+            // instruction in order. A threaded/JIT backend must enforce this barrier.
+            pc = next_pc;
+            return StepResult::Executed;
+        }
+        if (xo == 854u) { // eieio: enforce ordering of device I/O accesses
+            if ((instruction & 0x03fff801u) != 0u)
+                return StepResult::InvalidForm;
+            // Device/MMIO ordering becomes observable when the bus is implemented.
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         // Byte-reversed indexed loads/stores. These access normal aligned
         // guest memory but reverse byte order within the transferred element.
         if (xo == 532u || xo == 534u || xo == 790u ||
