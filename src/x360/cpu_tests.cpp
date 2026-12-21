@@ -697,7 +697,7 @@ bool run_cpu_smoke_tests() {
     // CTR-decrement branch: with CTR=2, bdnz-style BO=16 branches once.
     cpu.ctr = 2u;
     const auto ctr_pc = cpu.pc;
-    const std::uint32_t bc_ctr_nonzero = (16u << 26u) | (4u << 21u) | 8u;
+    const std::uint32_t bc_ctr_nonzero = (16u << 26u) | (16u << 21u) | 8u;
     if (!cpu.step(bc_ctr_nonzero) || cpu.ctr != 1u || cpu.pc != ctr_pc + 8u) X360_TEST_FAIL();
 
     // CTR is a 64-bit counter: decrementing zero wraps to UINT64_MAX,
@@ -721,19 +721,19 @@ bool run_cpu_smoke_tests() {
     cpu.pc = 0x2000u; cpu.ctr = 7u; cpu.cr = 0u;
     if (!cpu.step(bc_always) || cpu.pc != 0x2008u || cpu.ctr != 7u) X360_TEST_FAIL();
 
-    const std::uint32_t bc_ctr_zero = (16u << 26u) | (12u << 21u) | 8u;
+    const std::uint32_t bc_ctr_zero = (16u << 26u) | (18u << 21u) | 8u;
     cpu.pc = 0x3000u; cpu.ctr = 1u;
     if (!cpu.step(bc_ctr_zero) || cpu.pc != 0x3008u || cpu.ctr != 0u) X360_TEST_FAIL();
     cpu.pc = 0x3000u; cpu.ctr = 2u;
     if (!cpu.step(bc_ctr_zero) || cpu.pc != 0x3004u || cpu.ctr != 1u) X360_TEST_FAIL();
 
-    const std::uint32_t bc_cr_true = (16u << 26u) | (18u << 21u) | 8u;
+    const std::uint32_t bc_cr_true = (16u << 26u) | (12u << 21u) | 8u;
     cpu.pc = 0x4000u; cpu.ctr = 9u; cpu.cr = 0x80000000u;
     if (!cpu.step(bc_cr_true) || cpu.pc != 0x4008u || cpu.ctr != 9u) X360_TEST_FAIL();
     cpu.pc = 0x4000u; cpu.cr = 0u;
     if (!cpu.step(bc_cr_true) || cpu.pc != 0x4004u || cpu.ctr != 9u) X360_TEST_FAIL();
 
-    const std::uint32_t bc_cr_false = (16u << 26u) | (16u << 21u) | 8u;
+    const std::uint32_t bc_cr_false = (16u << 26u) | (4u << 21u) | 8u;
     cpu.pc = 0x5000u; cpu.cr = 0u;
     if (!cpu.step(bc_cr_false) || cpu.pc != 0x5008u) X360_TEST_FAIL();
     cpu.pc = 0x5000u; cpu.cr = 0x80000000u;
@@ -796,14 +796,14 @@ bool run_cpu_smoke_tests() {
 
     // XL-form bclr shares the BO decision rules with bc and must
     // preserve the old LR target before applying an optional link update.
-    const std::uint32_t bclr_ctr_zero = (19u << 26u) | (12u << 21u) | (16u << 1u);
+    const std::uint32_t bclr_ctr_zero = (19u << 26u) | (18u << 21u) | (16u << 1u);
     cpu.pc = 0x6000u; cpu.lr = 0x7003u; cpu.ctr = 1u; cpu.cr = 0u;
     if (!cpu.step(bclr_ctr_zero) || cpu.pc != 0x7000u || cpu.ctr != 0u ||
         cpu.lr != 0x7003u) X360_TEST_FAIL();
     cpu.pc = 0x6000u; cpu.lr = 0x7003u; cpu.ctr = 2u;
     if (!cpu.step(bclr_ctr_zero) || cpu.pc != 0x6004u || cpu.ctr != 1u) X360_TEST_FAIL();
 
-    const std::uint32_t bclr_cr_true = (19u << 26u) | (18u << 21u) | (16u << 1u);
+    const std::uint32_t bclr_cr_true = (19u << 26u) | (12u << 21u) | (16u << 1u);
     cpu.pc = 0x6100u; cpu.lr = 0x7107u; cpu.ctr = 4u; cpu.cr = 0x80000000u;
     if (!cpu.step(bclr_cr_true) || cpu.pc != 0x7104u || cpu.ctr != 4u) X360_TEST_FAIL();
     cpu.pc = 0x6100u; cpu.lr = 0x7107u; cpu.cr = 0u;
