@@ -844,7 +844,7 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
                 : static_cast<std::uint32_t>(signed_word >> amount);
             result = static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int32_t>(shifted)));
             const bool discarded_one = negative && amount != 0u &&
-                (amount >= 32u ? word != 0xffffffffu :
+                (amount >= 32u ? word != 0u :
                  (word & ((std::uint32_t{1} << amount) - 1u)) != 0u);
             xer = (xer & ~0x20000000u) | (discarded_one ? 0x20000000u : 0u);
             break;
