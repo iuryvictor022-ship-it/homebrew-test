@@ -8,6 +8,30 @@ std::int64_t sign_extend(std::uint32_t value, unsigned bits) {
         return static_cast<std::int64_t>(value) - (std::int64_t{1} << bits);
     return static_cast<std::int64_t>(value);
 }
+
+std::uint32_t cr_field(unsigned field, bool less, bool greater, bool equal) {
+    const unsigned shift = 28u - field * 4u;
+    const std::uint32_t nibble = (less ? 8u : 0u) |
+                                 (greater ? 4u : 0u) |
+                                 (equal ? 2u : 0u);
+    return nibble << shift;
+}
+
+void set_cr_field(std::uint32_t& cr, unsigned field,
+                  bool less, bool greater, bool equal) {
+    if (field > 7u) return;
+    const unsigned shift = 28u - field * 4u;
+    cr = (cr & ~(0xfu << shift)) | cr_field(field, less, greater, equal);
+}
+
+void set_cr0_from_signed(std::uint32_t& cr, std::uint64_t value) {
+    const auto signed_value = static_cast<std::int64_t>(value);
+    set_cr_field(cr, 0u, signed_value < 0, signed_value > 0, signed_value == 0);
+}
+
+void set_cr0_from_unsigned(std::uint32_t& cr, std::uint64_t value) {
+    set_cr_field(cr, 0u, false, value != 0, value == 0);
+}
 }
 
 GuestMemory::GuestMemory(std::size_t size) : bytes_(size, 0) {}
@@ -52,26 +76,78 @@ bool PpcCpu::step(std::uint32_t instruction) {
     const std::uint64_t base = ra == 0 ? 0 : gpr[ra];
     const std::uint64_t next_pc = pc + 4u;
 
-    if (opcode == 31u) { // selected X-form integer operations, Rc=0 only
+    if (opcode == 31u) { // selected X-form integer operations
         const unsigned rb = (instruction >> 11u) & 31u;
         const unsigned xo = (instruction >> 1u) & 0x3ffu;
+        const bool record = (instruction & 1u) != 0u;
+        std::uint64_t result = 0;
         switch (xo) {
-        case 40:  gpr[ra] = gpr[rb] - gpr[rt_rs]; pc = next_pc; return true; // subf
-        case 266: gpr[ra] = gpr[rt_rs] + gpr[rb]; pc = next_pc; return true; // add
-        case 28:  gpr[ra] = gpr[rt_rs] & gpr[rb]; pc = next_pc; return true; // and
-        case 444: gpr[ra] = gpr[rt_rs] | gpr[rb]; pc = next_pc; return true; // or
-        case 316: gpr[ra] = gpr[rt_rs] ^ gpr[rb]; pc = next_pc; return true; // xor
+        case 40:  result = gpr[rb] - gpr[rt_rs]; break; // subf
+        case 266: result = gpr[rt_rs] + gpr[rb]; break; // add
+        case 28:  result = gpr[rt_rs] & gpr[rb]; break; // and
+        case 444: result = gpr[rt_rs] | gpr[rb]; break; // or
+        case 316: result = gpr[rt_rs] ^ gpr[rb]; break; // xor
         default: return false;
         }
+        gpr[ra] = result;
+        if (record) set_cr0_from_signed(cr, result);
+        pc = next_pc;
+        return true;
     }
 
     switch (opcode) {
+    case 10: { // cmpli (unsigned immediate compare)
+        const unsigned field = (instruction >> 23u) & 7u;
+        if ((instruction & (1u << 21u)) != 0u) return false; // 64-bit form not implemented
+        const std::uint32_t lhs = static_cast<std::uint32_t>(gpr[ra]);
+        const std::uint32_t rhs = immediate;
+        set_cr_field(cr, field, lhs < rhs, lhs > rhs, lhs == rhs);
+        pc = next_pc; return true;
+    }
+    case 11: { // cmpi (signed immediate compare)
+        const unsigned field = (instruction >> 23u) & 7u;
+        const bool is_64 = (instruction & (1u << 21u)) != 0u;
+        const std::int64_t lhs = is_64
+            ? static_cast<std::int64_t>(gpr[ra])
+            : static_cast<std::int32_t>(gpr[ra] & 0xffffffffu);
+        const std::int64_t rhs = static_cast<std::int16_t>(immediate);
+        set_cr_field(cr, field, lhs < rhs, lhs > rhs, lhs == rhs);
+        pc = next_pc; return true;
+    }
     case 14: // addi
         gpr[rt_rs] = base + static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int16_t>(immediate)));
         pc = next_pc; return true;
     case 15: // addis
         gpr[rt_rs] = base + static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int16_t>(immediate)) * 65536);
         pc = next_pc; return true;
+    case 16: { // bc: conditional branch using CR and CTR tests
+        const unsigned bo = (instruction >> 21u) & 31u;
+        const unsigned bi = (instruction >> 16u) & 31u;
+        const std::uint32_t displacement = instruction & 0x0000fffcu;
+        const std::int64_t signed_displacement = sign_extend(displacement, 16u);
+        const bool absolute = (instruction & 2u) != 0u;
+        const bool link = (instruction & 1u) != 0u;
+
+        bool ctr_ok = true;
+        if ((bo & 0x10u) == 0u) {
+            --ctr;
+            const bool ctr_nonzero = ctr != 0u;
+            ctr_ok = ctr_nonzero != ((bo & 0x02u) != 0u);
+        }
+        bool condition_ok = true;
+        if ((bo & 0x04u) == 0u) {
+            const bool cr_bit = ((cr >> (31u - bi)) & 1u) != 0u;
+            condition_ok = cr_bit == ((bo & 0x08u) != 0u);
+        }
+        if (link) lr = next_pc;
+        if (ctr_ok && condition_ok) {
+            pc = absolute ? static_cast<std::uint64_t>(signed_displacement)
+                          : static_cast<std::uint64_t>(static_cast<std::int64_t>(pc) + signed_displacement);
+        } else {
+            pc = next_pc;
+        }
+        return true;
+    }
     case 24: // ori
         gpr[ra] = gpr[rt_rs] | immediate; pc = next_pc; return true;
     case 25: // oris
@@ -79,7 +155,9 @@ bool PpcCpu::step(std::uint32_t instruction) {
     case 26: // xori
         gpr[ra] = gpr[rt_rs] ^ immediate; pc = next_pc; return true;
     case 28: // andi.
-        gpr[ra] = gpr[rt_rs] & immediate; pc = next_pc; return true;
+        gpr[ra] = gpr[rt_rs] & immediate;
+        set_cr0_from_unsigned(cr, gpr[ra]);
+        pc = next_pc; return true;
     case 32: { // lwz
         std::uint32_t value = 0;
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
@@ -104,9 +182,9 @@ bool PpcCpu::step(std::uint32_t instruction) {
     }
     case 18: { // b; LK updates LR
         const std::uint32_t displacement = instruction & 0x03fffffcu;
-        const std::int64_t signed_displacement = sign_extend(displacement, 26);
-        const bool absolute = (instruction & 2u) != 0;
-        if ((instruction & 1u) != 0) lr = next_pc;
+        const std::int64_t signed_displacement = sign_extend(displacement, 26u);
+        const bool absolute = (instruction & 2u) != 0u;
+        if ((instruction & 1u) != 0u) lr = next_pc;
         pc = absolute ? static_cast<std::uint64_t>(signed_displacement)
                       : static_cast<std::uint64_t>(static_cast<std::int64_t>(pc) + signed_displacement);
         return true;
