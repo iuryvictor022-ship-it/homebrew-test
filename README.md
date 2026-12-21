@@ -76,4 +76,4 @@ Byte-memory boundary tests also cover the final valid guest-RAM byte, rejection 
 Update-form word-instruction tests also verify that `lwzu` and `stwu` reject `RA=0`, that `lwzu` rejects `RA=RT`, and that these invalid encodings leave guest registers and the program counter unchanged.
 
 Selected XL-form `bclr`/`bcctr` decoding now rejects reserved bits 13-15 while preserving the architecturally separate `BH` field; regression tests verify invalid encodings do not alter `LR`, `CTR`, `CR`, or `PC`.
-Conditional-branch tests additionally cover a not-taken linked `bc` (including CTR decrement and LR update) and a negative BD displacement to verify backward-branch sign extension.
+Conditional-branch tests additionally cover a not-taken linked `bc` (including CTR decrement and LR update) and a negative BD displacement to verify backward-branch sign extension. Relative `bc` target calculation uses unsigned 64-bit address arithmetic, avoiding signed-overflow undefined behavior for high guest addresses and preserving architectural wraparound; regression tests cover both cases.
