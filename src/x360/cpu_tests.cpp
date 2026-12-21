@@ -407,8 +407,23 @@ bool run_cpu_smoke_tests() {
         (cpu.xer & 0xc0000000u) != 0xc0000000u) return false;
     // A non-overflowing OE operation clears OV but preserves sticky SO.
     cpu.xer = 0xc0000000u; cpu.gpr[10] = 4u;
-    if (!cpu.step(xform(12, 10, 0, 714)) || cpu.gpr[12] != 4u ||
-        (cpu.xer & 0xc0000000u) != 0x80000000u) return false;
+    if (!cpu.step(xform(12, 10, 0, 714) | 1u) || cpu.gpr[12] != 4u ||
+        (cpu.xer & 0xc0000000u) != 0x80000000u ||
+        ((cpu.cr >> 28u) & 0xfu) != 5u) return false; // addzeo Rc: GT + SO
+    cpu.xer = 0xc0000000u; cpu.gpr[10] = 5u;
+    if (!cpu.step(xform(12, 10, 0, 712) | 1u) ||
+        cpu.gpr[12] != 0xfffffffffffffffaull ||
+        (cpu.xer & 0xc0000000u) != 0x80000000u ||
+        ((cpu.cr >> 28u) & 0xfu) != 9u) return false; // subfzeo: LT + SO
+    cpu.xer = 0xe0000000u; cpu.gpr[10] = 5u;
+    if (!cpu.step(xform(12, 10, 0, 746) | 1u) ||
+        cpu.gpr[12] != 5u || (cpu.xer & 0xe0000000u) != 0x80000000u ||
+        ((cpu.cr >> 28u) & 0xfu) != 5u) return false; // addmeo: GT + SO
+    cpu.xer = 0xe0000000u; cpu.gpr[10] = 5u;
+    if (!cpu.step(xform(12, 10, 0, 744) | 1u) ||
+        cpu.gpr[12] != 0xfffffffffffffffaull ||
+        (cpu.xer & 0xe0000000u) != 0x80000000u ||
+        ((cpu.cr >> 28u) & 0xfu) != 9u) return false; // subfmeo: LT + SO
     cpu.xer = 0u; // Keep later CR0 tests independent of this block's sticky SO.
 
     // cntlzd counts leading zero bits across the complete 64-bit register.
