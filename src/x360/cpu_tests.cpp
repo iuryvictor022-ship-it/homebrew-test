@@ -1197,6 +1197,28 @@ bool run_cpu_smoke_tests() {
     indexed_cpu.pc = 0x84u; indexed_cpu.gpr[3] = 0x141u; indexed_cpu.gpr[4] = 0u;
     if (indexed_cpu.step_detailed(make_indexed(6u, 3u, 4u, 439u)) != StepResult::MemoryMisaligned ||
         indexed_cpu.gpr[3] != 0x141u || indexed_cpu.pc != 0x84u) X360_TEST_FAIL();
+    // Indexed doubleword ldx/ldux and stdx/stdux use aligned big-endian 64-bit memory.
+    indexed_cpu.pc = 0u; indexed_cpu.gpr[3] = 0x160u; indexed_cpu.gpr[4] = 8u;
+    indexed_cpu.gpr[11] = 0x1122334455667788ull;
+    if (!indexed_cpu.memory.write64(0x168u, indexed_cpu.gpr[11])) X360_TEST_FAIL();
+    if (indexed_cpu.step_detailed(make_indexed(12u, 3u, 4u, 21u)) != StepResult::Executed ||
+        indexed_cpu.gpr[12] != 0x1122334455667788ull || indexed_cpu.gpr[3] != 0x160u)
+        X360_TEST_FAIL();
+    if (indexed_cpu.step_detailed(make_indexed(12u, 3u, 4u, 53u)) != StepResult::Executed ||
+        indexed_cpu.gpr[12] != 0x1122334455667788ull || indexed_cpu.gpr[3] != 0x168u)
+        X360_TEST_FAIL();
+    indexed_cpu.pc = 0u; indexed_cpu.gpr[3] = 0x180u; indexed_cpu.gpr[4] = 8u;
+    indexed_cpu.gpr[13] = 0xa1b2c3d4e5f60718ull;
+    if (indexed_cpu.step_detailed(make_indexed(13u, 3u, 4u, 149u)) != StepResult::Executed ||
+        indexed_cpu.gpr[3] != 0x180u) X360_TEST_FAIL();
+    std::uint64_t indexed_double = 0u;
+    if (!indexed_cpu.memory.read64(0x188u, indexed_double) ||
+        indexed_double != 0xa1b2c3d4e5f60718ull) X360_TEST_FAIL();
+    if (indexed_cpu.step_detailed(make_indexed(13u, 3u, 4u, 181u)) != StepResult::Executed ||
+        indexed_cpu.gpr[3] != 0x188u) X360_TEST_FAIL();
+    indexed_cpu.pc = 0x88u; indexed_cpu.gpr[3] = 0x181u; indexed_cpu.gpr[4] = 0u;
+    if (indexed_cpu.step_detailed(make_indexed(12u, 3u, 4u, 53u)) != StepResult::MemoryMisaligned ||
+        indexed_cpu.gpr[3] != 0x181u || indexed_cpu.pc != 0x88u) X360_TEST_FAIL();
     // Store faults and illegal update forms leave memory, base and PC unchanged.
     indexed_cpu.pc = 0x80u; indexed_cpu.gpr[3] = 0x100000u;
     indexed_cpu.gpr[4] = 0u; indexed_cpu.gpr[7] = 0xaabbccddu;
