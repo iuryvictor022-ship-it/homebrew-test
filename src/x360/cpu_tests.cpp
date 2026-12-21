@@ -80,7 +80,7 @@ bool run_cpu_smoke_tests() {
     const auto mulld_pc = cpu.pc;
     if (cpu.step(mulld(14, 9, 10) | (1u << 10u)) || cpu.pc != mulld_pc) return false; // OE form is reserved here
 
-    // mullw multiplies signed low words, keeps the low 32 bits, then sign-extends.
+    // mullw keeps the low 32 product bits; upper GPR bits use deterministic zero-fill.
     const auto mullw = [](unsigned rt, unsigned ra, unsigned rb, bool record = false) {
         return (31u << 26u) | (rt << 21u) | (ra << 16u) |
                (rb << 11u) | (235u << 1u) | (record ? 1u : 0u);
