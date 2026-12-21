@@ -1,10 +1,10 @@
-# Legacy Voxel Research Prototype
+# Xbox 360 Emulator Research (Clean-Room)
 
-An independent, clean-room C++17 voxel sandbox research project. The long-term goal is to evaluate a classic-console-style experience and, only if a legitimate compatible toolchain is available, a possible PS4 homebrew target.
+An independent, clean-room C++17 research project whose long-term goal is a **general-purpose Xbox 360 emulator for PS4 homebrew**, capable of investigating compatibility with multiple Xbox 360 titles—not a Minecraft-only converter or launcher. Minecraft Xbox 360 Edition is one planned early compatibility target, alongside other legally obtained, user-provided titles where testing is permitted. The emulator must be built as reusable console infrastructure: Xenon CPU, memory/bus, devices, GPU, audio, storage, and documented system services.
 
 ## Important status
 
-This is **not Minecraft** and is not a port of Minecraft Xbox 360 Edition. It contains no Minecraft source code, textures, sounds, maps, branding, or other game assets. It is an original prototype. The current GitHub Actions workflow builds a desktop research executable and a PPM preview; it does **not** create a PS4 executable or PKG.
+This repository is **not yet an Xbox 360 emulator** and does not run Minecraft or any other Xbox 360 game. The voxel renderer is an independent graphics/software-rendering experiment, not a Minecraft port. The current GitHub Actions workflow builds a desktop research executable and a PPM preview; it does **not** create a PS4 executable or PKG. Minecraft is a first planned test case, not the project's only intended title.
 
 The project deliberately avoids leaked or proprietary source code. A successful desktop build does not prove PS4 compatibility.
 
@@ -38,9 +38,9 @@ The program writes `voxel-preview.ppm` in its working directory. Open it with an
 
 The special-register transfer subset supports `mfspr` and `mtspr` for XER (32-bit), LR, and CTR only; unsupported SPR numbers and reserved record-form encodings are rejected without changing CPU state. This is not a complete privileged-register implementation. The condition-register transfer subset supports `mcrf`, `mfcr`, and field-masked `mtcrf`; the `mtcrf` W form and record-form encodings are rejected. The implemented CR logical subset includes `crand`, `crandc`, `cror`, `crorc`, `crxor`, `crnand`, `crnor`, and `creqv`.
 
-## Xbox 360 emulation research status
+## General-purpose Xbox 360 emulation research status
 
-The `x360::PpcCpu` module is only an instruction-interpreter experiment with a tiny bounded RAM model. A separate XEX2 inspector reads only the public container header and optional-header table; it does not decrypt, unpack protected content, or execute the file. It does not load or execute `Default.xex`, and it is not an Xbox 360 emulator. It lacks the full Xenon CPU (including multiple hardware threads/VMX), complete PowerPC instruction coverage, full XER/FPSCR behavior and accurate exception semantics, complete PowerPC compare coverage (only selected signed and unsigned 32-bit/64-bit register and immediate variants are implemented), complete and hardware-validated branch-to-count-register support, a complete memory/MMIO map, guest operating system/kernel services, GPU/Xenos command processing, audio, storage devices, and title-specific runtime support. Its CR/CTR handling is intentionally partial and is not validated against real Xbox 360 execution traces. The uploaded archive was inventoried by filename and size only; proprietary game contents are not incorporated into this repository.
+The `x360::PpcCpu` module is only an instruction-interpreter experiment with a tiny bounded RAM model. It is intended to become a reusable Xenon CPU component for a multi-title emulator, rather than code tailored to one game. A separate XEX2 inspector reads only the public container header and optional-header table; it does not decrypt, unpack protected content, or execute the file. It does not load or execute `Default.xex`, and it is not an Xbox 360 emulator. It lacks the full Xenon CPU (including multiple hardware threads/VMX), complete PowerPC instruction coverage, full XER/FPSCR behavior and accurate exception semantics, complete PowerPC compare coverage (only selected signed and unsigned 32-bit/64-bit register and immediate variants are implemented), complete and hardware-validated branch-to-count-register support, a complete memory/MMIO map, guest operating system/kernel services, GPU/Xenos command processing, audio, storage devices, and title-specific runtime support. Its CR/CTR handling is intentionally partial and is not validated against real Xbox 360 execution traces. The uploaded archive was inventoried by filename and size only; proprietary game contents are not incorporated into this repository.
 
 ## Current limitations
 
@@ -52,11 +52,12 @@ The `x360::PpcCpu` module is only an instruction-interpreter experiment with a t
 
 ## Next milestones
 
-1. Expand the isolated PowerPC interpreter with instruction tests and a safe guest-memory model.
-2. Research legitimate, documented Xbox 360 executable/container formats without bypassing access controls or using leaked source.
-3. Add original procedural texture patterns and a simple block selection HUD to the independent voxel prototype.
-4. Add collision, save/load, and an interactive desktop input loop.
-5. Evaluate a legitimate PS4 homebrew backend only after the desktop prototype is stable and the required development access/toolchain is available.
+1. Expand and validate the Xenon/PowerPC CPU core, including accurate state, exceptions, threads, and the VMX/vector unit.
+2. Design a reusable guest address space, memory map, bus, and device interfaces instead of game-specific shortcuts.
+3. Research documented Xbox 360 executable/container formats and implement a lawful loader path without bypassing access controls or using leaked source.
+4. Build system/runtime compatibility layers and progressively model GPU (Xenos), audio, storage, timers, and input.
+5. Create a multi-title test framework: small synthetic CPU/runtime tests first, then compatibility investigations across several legally testable games. Minecraft Xbox 360 Edition is one candidate, not the sole target.
+6. Evaluate a legitimate PS4 homebrew backend only after the desktop emulator architecture is stable and the required development access/toolchain is available.
 
 ## Legal and technical boundaries
 
