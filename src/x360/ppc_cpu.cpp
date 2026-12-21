@@ -219,6 +219,34 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         return StepResult::Executed;
     }
 
+    if (opcode == 20u || opcode == 21u || opcode == 23u) {
+        // RLWIMI / RLWINM / RLWNM: 32-bit rotate-left followed by PPC bit mask.
+        const unsigned shift = opcode == 23u
+            ? static_cast<unsigned>(gpr[(instruction >> 11u) & 31u] & 31u)
+            : ((instruction >> 11u) & 31u);
+        const unsigned mb = (instruction >> 6u) & 31u;
+        const unsigned me = (instruction >> 1u) & 31u;
+        const std::uint32_t source = static_cast<std::uint32_t>(gpr[rt_rs]);
+        const std::uint32_t rotated = shift == 0u
+            ? source
+            : static_cast<std::uint32_t>((source << shift) | (source >> (32u - shift)));
+        std::uint32_t mask = 0u;
+        for (unsigned bit = mb;; bit = (bit + 1u) & 31u) {
+            mask |= (std::uint32_t{1} << (31u - bit));
+            if (bit == me) break;
+        }
+        std::uint32_t result = rotated & mask;
+        if (opcode == 20u) {
+            const std::uint32_t previous = static_cast<std::uint32_t>(gpr[ra]);
+            result = (previous & ~mask) | result;
+        }
+        gpr[ra] = result;
+        if ((instruction & 1u) != 0u)
+            set_cr0_from_unsigned(cr, result, (xer & XER_SO) != 0u);
+        pc = next_pc;
+        return StepResult::Executed;
+    }
+
     switch (opcode) {
     case 10: { // cmpli (unsigned immediate compare)
         const unsigned field = (instruction >> 23u) & 7u;
