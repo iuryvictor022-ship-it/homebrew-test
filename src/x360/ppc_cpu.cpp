@@ -803,7 +803,7 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         const bool absolute = (instruction & 2u) != 0u;
         if ((instruction & 1u) != 0u) lr = next_pc;
         pc = absolute ? static_cast<std::uint64_t>(signed_displacement)
-                      : static_cast<std::uint64_t>(static_cast<std::int64_t>(pc) + signed_displacement);
+                      : pc + static_cast<std::uint64_t>(signed_displacement);
         return StepResult::Executed;
     }
     default: return StepResult::InvalidInstruction;
