@@ -1002,6 +1002,24 @@ bool run_cpu_smoke_tests() {
         cpu.step_detailed(make_spr(467u, 11u, 7u) | 1u) != StepResult::InvalidForm ||
         cpu.pc != spr_fault_pc || cpu.xer != spr_fault_xer) X360_TEST_FAIL();
 
+    PpcCpu fetch_cpu;
+    const std::uint32_t addi_r3_42 = (14u << 26u) | (3u << 21u) | 42u;
+    if (!fetch_cpu.memory.write32(0u, addi_r3_42) ||
+        fetch_cpu.step_from_memory() != StepResult::Executed ||
+        fetch_cpu.gpr[3] != 42u || fetch_cpu.pc != 4u) X360_TEST_FAIL();
+    if (!fetch_cpu.memory.write32(4u, 0u) ||
+        fetch_cpu.step_from_memory() != StepResult::InvalidInstruction ||
+        fetch_cpu.pc != 4u) X360_TEST_FAIL();
+    fetch_cpu.pc = 2u;
+    if (fetch_cpu.step_from_memory() != StepResult::MemoryMisaligned ||
+        fetch_cpu.pc != 2u) X360_TEST_FAIL();
+    fetch_cpu.pc = 0x00100000u;
+    if (fetch_cpu.step_from_memory() != StepResult::MemoryOutOfBounds ||
+        fetch_cpu.pc != 0x00100000u) X360_TEST_FAIL();
+    fetch_cpu.pc = 0x100000000ull;
+    if (fetch_cpu.step_from_memory() != StepResult::MemoryOutOfBounds ||
+        fetch_cpu.pc != 0x100000000ull) X360_TEST_FAIL();
+
     const std::array<std::uint8_t, 4> bytes{{0x38, 0x60, 0x00, 0x2a}};
     if (PpcCpu::decode_big_endian(bytes) != ((14u << 26u) | (3u << 21u) | 42u)) X360_TEST_FAIL();
     const auto before = cpu.pc;
