@@ -119,8 +119,17 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
     const auto resolve_guest_address = [](std::uint64_t base_address,
                                           std::int16_t displacement,
                                           std::uint32_t& address) {
-        const std::uint64_t effective =
-            base_address + static_cast<std::uint64_t>(static_cast<std::int64_t>(displacement));
+        std::uint64_t effective = 0;
+        if (displacement >= 0) {
+            const auto offset = static_cast<std::uint64_t>(displacement);
+            if (base_address > UINT64_MAX - offset) return false;
+            effective = base_address + offset;
+        } else {
+            const auto offset = static_cast<std::uint64_t>(
+                -static_cast<std::int32_t>(displacement));
+            if (base_address < offset) return false;
+            effective = base_address - offset;
+        }
         if (effective > UINT32_MAX) return false;
         address = static_cast<std::uint32_t>(effective);
         return true;
