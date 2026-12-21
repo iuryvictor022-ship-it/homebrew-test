@@ -250,6 +250,19 @@ bool run_cpu_smoke_tests() {
     const auto neg_invalid_pc = cpu.pc;
     if (cpu.step(xform(14, 12, 1, 104)) || cpu.pc != neg_invalid_pc) return false;
 
+    // nego sets OV on the signed minimum and keeps SO sticky on later success.
+    cpu.xer = 0u; cpu.gpr[12] = 0x8000000000000000ull;
+    if (!cpu.step(xform(15, 12, 0, 616) | 1u) ||
+        cpu.gpr[15] != 0x8000000000000000ull ||
+        (cpu.xer & 0xc0000000u) != 0xc0000000u ||
+        ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
+    cpu.xer = 0xc0000000u; cpu.gpr[12] = 5u;
+    if (!cpu.step(xform(16, 12, 0, 616)) ||
+        cpu.gpr[16] != 0xfffffffffffffffbull ||
+        (cpu.xer & 0xc0000000u) != 0x80000000u) return false;
+    const auto nego_invalid_pc = cpu.pc;
+    if (cpu.step(xform(17, 12, 1, 616)) || cpu.pc != nego_invalid_pc) return false;
+
     // popcntb reads RS, writes RA, and does not have a record form.
     cpu.xer = 0u;
     cpu.cr = 0x12345678u;
