@@ -513,6 +513,17 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         pc = next_pc;
         return StepResult::Executed;
     }
+    case 12: case 13: { // addic / addic.: add signed SI and record unsigned carry-out
+        const std::uint64_t signed_immediate = static_cast<std::uint64_t>(
+            static_cast<std::int64_t>(static_cast<std::int16_t>(immediate)));
+        const std::uint64_t lhs = gpr[ra];
+        const std::uint64_t sum = lhs + signed_immediate;
+        gpr[rt_rs] = sum;
+        xer = (xer & ~0x20000000u) | (sum < lhs ? 0x20000000u : 0u);
+        if (opcode == 13u) set_cr0_from_signed(cr, sum, (xer & XER_SO) != 0u);
+        pc = next_pc;
+        return StepResult::Executed;
+    }
     case 14: // addi
         gpr[rt_rs] = base + static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int16_t>(immediate)));
         pc = next_pc; return StepResult::Executed;
