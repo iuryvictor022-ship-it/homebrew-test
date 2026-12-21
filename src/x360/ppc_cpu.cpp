@@ -241,22 +241,34 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         const unsigned rb = (instruction >> 11u) & 31u;
         // Indexed byte/word loads. Effective addresses are computed from RA+RB;
         // update forms commit RA only after a successful memory access.
-        if (xo == 23u || xo == 55u || xo == 87u || xo == 119u) {
-            const bool update = xo == 55u || xo == 119u;
+        if (xo == 23u || xo == 55u || xo == 87u || xo == 119u ||
+            xo == 279u || xo == 311u || xo == 343u || xo == 375u) {
+            const bool update = xo == 55u || xo == 119u || xo == 311u || xo == 375u;
             const bool byte_access = xo == 87u || xo == 119u;
-            if (update && (ra == 0u || (!byte_access && rt_rs == ra) ||
-                           (byte_access && rt_rs == ra)))
-                return StepResult::InvalidForm;
-            const std::uint64_t effective = (ra == 0u ? 0u : gpr[ra]) + gpr[rb];
+            const bool half_access = xo == 279u || xo == 311u || xo == 343u || xo == 375u;
+            const bool signed_half = xo == 343u || xo == 375u;
+            if (update && (ra == 0u || rt_rs == ra)) return StepResult::InvalidForm;
+            const std::uint64_t base_address = ra == 0u ? 0u : gpr[ra];
+            if (base_address > UINT64_MAX - gpr[rb]) return StepResult::MemoryOutOfBounds;
+            const std::uint64_t effective = base_address + gpr[rb];
             if (effective > UINT32_MAX) return StepResult::MemoryOutOfBounds;
             const auto address = static_cast<std::uint32_t>(effective);
             if (byte_access) {
                 std::uint8_t value = 0u;
                 const auto access = memory.read8_checked(address, value);
                 if (access != MemoryAccessResult::Success)
+                    return StepResult::MemoryOutOfBounds;
+                gpr[rt_rs] = value;
+            } else if (half_access) {
+                std::uint16_t value = 0u;
+                const auto access = memory.read16_checked(address, value);
+                if (access != MemoryAccessResult::Success)
                     return access == MemoryAccessResult::Misaligned
                         ? StepResult::MemoryMisaligned : StepResult::MemoryOutOfBounds;
-                gpr[rt_rs] = value;
+                gpr[rt_rs] = signed_half
+                    ? static_cast<std::uint64_t>(static_cast<std::int64_t>(
+                          static_cast<std::int16_t>(value)))
+                    : static_cast<std::uint64_t>(value);
             } else {
                 std::uint32_t value = 0u;
                 const auto access = memory.read32_checked(address, value);
@@ -274,7 +286,9 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             const bool update = xo == 183u || xo == 247u;
             const bool byte_access = xo == 215u || xo == 247u;
             if (update && (ra == 0u || rt_rs == ra)) return StepResult::InvalidForm;
-            const std::uint64_t effective = (ra == 0u ? 0u : gpr[ra]) + gpr[rb];
+            const std::uint64_t base_address = ra == 0u ? 0u : gpr[ra];
+            if (base_address > UINT64_MAX - gpr[rb]) return StepResult::MemoryOutOfBounds;
+            const std::uint64_t effective = base_address + gpr[rb];
             if (effective > UINT32_MAX) return StepResult::MemoryOutOfBounds;
             const auto address = static_cast<std::uint32_t>(effective);
             MemoryAccessResult access = MemoryAccessResult::Success;
