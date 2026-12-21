@@ -99,6 +99,42 @@ bool run_cpu_smoke_tests() {
     const auto mullw_pc = cpu.pc;
     if (cpu.step(mullw(14, 9, 10) | (1u << 10u)) || cpu.pc != mullw_pc) return false; // OE unsupported
 
+    // mulhw returns the high word of a signed 32x32 product.
+    const auto mulhw = [](unsigned rt, unsigned ra, unsigned rb, bool record = false) {
+        return (31u << 26u) | (rt << 21u) | (ra << 16u) |
+               (rb << 11u) | (75u << 1u) | (record ? 1u : 0u);
+    };
+    cpu.gpr[9] = 0x7fffffffu; cpu.gpr[10] = 0x7fffffffu;
+    cpu.cr = 0x12345678u; cpu.xer = 0x80000000u;
+    if (!cpu.step(mulhw(11, 9, 10)) || cpu.gpr[11] != 0x000000003fffffffull ||
+        cpu.cr != 0x12345678u || cpu.xer != 0x80000000u) return false;
+    cpu.gpr[9] = 0xfffffffeu; cpu.gpr[10] = 3u;
+    if (!cpu.step(mulhw(12, 9, 10)) || cpu.gpr[12] != 0xffffffffffffffffull) return false;
+    cpu.gpr[9] = 0x80000000u; cpu.gpr[10] = 0x80000000u;
+    if (!cpu.step(mulhw(13, 9, 10, true)) ||
+        cpu.gpr[13] != 0x0000000040000000ull ||
+        ((cpu.cr >> 28u) & 0xfu) != 4u) return false;
+    const auto mulhw_pc = cpu.pc;
+    if (cpu.step(mulhw(14, 9, 10) | (1u << 10u)) || cpu.pc != mulhw_pc) return false;
+
+    // mulhwu returns the high word of an unsigned 32x32 product.
+    const auto mulhwu = [](unsigned rt, unsigned ra, unsigned rb, bool record = false) {
+        return (31u << 26u) | (rt << 21u) | (ra << 16u) |
+               (rb << 11u) | (11u << 1u) | (record ? 1u : 0u);
+    };
+    cpu.gpr[9] = 0xffffffffu; cpu.gpr[10] = 0xffffffffu;
+    cpu.cr = 0x87654321u; cpu.xer = 0x80000000u;
+    if (!cpu.step(mulhwu(11, 9, 10)) || cpu.gpr[11] != 0xfffffffeu ||
+        cpu.cr != 0x87654321u || cpu.xer != 0x80000000u) return false;
+    cpu.gpr[9] = 0x80000000u; cpu.gpr[10] = 2u;
+    if (!cpu.step(mulhwu(12, 9, 10)) || cpu.gpr[12] != 1u) return false;
+    cpu.gpr[9] = 0xffffffffu; cpu.gpr[10] = 0xffffffffu;
+    if (!cpu.step(mulhwu(13, 9, 10, true)) ||
+        cpu.gpr[13] != 0xfffffffeu ||
+        ((cpu.cr >> 28u) & 0xfu) != 9u) return false; // signed CR0 interpretation of word result
+    const auto mulhwu_pc = cpu.pc;
+    if (cpu.step(mulhwu(14, 9, 10) | (1u << 10u)) || cpu.pc != mulhwu_pc) return false;
+
     // mulhd returns the high 64 bits of a signed 128-bit product.
     const auto mulhd = [](unsigned rt, unsigned ra, unsigned rb, bool record = false) {
         return (31u << 26u) | (rt << 21u) | (ra << 16u) |
