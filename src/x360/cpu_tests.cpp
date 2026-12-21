@@ -155,6 +155,17 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(xform(10, 12, 0, 234)) || cpu.gpr[12] != 4u ||
         (cpu.xer & 0x20000000u) == 0u) return false;
 
+    // cntlzw counts leading zero bits in the low 32-bit word.
+    cpu.gpr[10] = 0u;
+    if (!cpu.step(xform(10, 12, 0, 26)) || cpu.gpr[12] != 32u) return false;
+    cpu.gpr[10] = 0x80000000u;
+    if (!cpu.step(xform(10, 12, 0, 26)) || cpu.gpr[12] != 0u) return false;
+    cpu.gpr[10] = 0x00010000u;
+    if (!cpu.step(xform(10, 12, 0, 26)) || cpu.gpr[12] != 15u) return false;
+    cpu.gpr[10] = 0x00000001u;
+    if (!cpu.step(xform(10, 12, 0, 26) | 1u) || cpu.gpr[12] != 31u ||
+        ((cpu.cr >> 28u) & 0xfu) != 4u) return false;
+
     // Word rotate/mask instructions operate on the low 32 bits and zero-extend.
     const auto rotate_mask = [](unsigned op, unsigned rs, unsigned ra,
                                 unsigned sh, unsigned mb, unsigned me) {
