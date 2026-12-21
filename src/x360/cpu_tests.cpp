@@ -272,11 +272,11 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[22] = 0x00100000u;
     if (cpu.step_detailed(ld(23, 22, 0x20u, 1u)) != StepResult::MemoryOutOfBounds ||
         cpu.pc != ds_fault_pc || cpu.gpr[22] != 0x00100000u) X360_TEST_FAIL();
-    if (cpu.step_detailed(ld(23, 22, 0u, 1u)) != StepResult::InvalidForm ||
+    if (cpu.step_detailed(ld(23, 0, 0u, 1u)) != StepResult::InvalidForm ||
         cpu.pc != ds_fault_pc) X360_TEST_FAIL();
     if (cpu.step_detailed(std_(20, 0, 0u, 1u)) != StepResult::InvalidForm ||
         cpu.pc != ds_fault_pc) X360_TEST_FAIL();
-    if (cpu.step_detailed(ld(23, 0, 0x142u)) != StepResult::MemoryMisaligned ||
+    if (cpu.step_detailed(ld(23, 22, 0x144u)) != StepResult::MemoryMisaligned ||
         cpu.pc != ds_fault_pc) X360_TEST_FAIL();
     if (cpu.step_detailed(ld(23, 0, 0u, 2u)) != StepResult::InvalidForm ||
         cpu.pc != ds_fault_pc) X360_TEST_FAIL();
