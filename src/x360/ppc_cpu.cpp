@@ -236,6 +236,18 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             pc = next_pc;
             return StepResult::Executed;
         }
+        if (xo == 512u) { // mcrxr: move XER SO/OV/CA to a CR field and clear them
+            if ((instruction & 0x007ff801u) != 0u)
+                return StepResult::InvalidForm;
+            const unsigned field = (instruction >> 23u) & 7u;
+            const bool so = (xer & XER_SO) != 0u;
+            const bool ov = (xer & XER_OV) != 0u;
+            const bool ca = (xer & 0x20000000u) != 0u;
+            set_cr_field(cr, field, so, ov, ca, false);
+            xer &= ~0xe0000000u;
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         if (xo == 19u) { // mfcr: move condition register to GPR
             if ((instruction & 0x001ff800u) != 0u)
                 return StepResult::InvalidForm;
