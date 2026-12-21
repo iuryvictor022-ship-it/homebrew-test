@@ -1092,6 +1092,17 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
         pc = next_pc; return StepResult::Executed;
     }
+    case 45: { // sthu (update-form halfword store)
+        if (ra == 0u) return StepResult::InvalidForm;
+        std::uint32_t address = 0;
+        if (!resolve_guest_address(base, static_cast<std::int16_t>(immediate), address))
+            return StepResult::MemoryOutOfBounds;
+        const auto access = memory.write16_checked(address, static_cast<std::uint16_t>(gpr[rt_rs]));
+        if (access == MemoryAccessResult::OutOfBounds) return StepResult::MemoryOutOfBounds;
+        if (access == MemoryAccessResult::Misaligned) return StepResult::MemoryMisaligned;
+        gpr[ra] = address;
+        pc = next_pc; return StepResult::Executed;
+    }
     case 33: { // lwzu (update-form word load)
         if (ra == 0u || ra == rt_rs) return StepResult::InvalidForm;
         std::uint32_t address = 0;
