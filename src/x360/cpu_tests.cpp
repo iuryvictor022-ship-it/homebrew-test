@@ -697,6 +697,20 @@ bool run_cpu_smoke_tests() {
     const std::uint32_t bc_ctr_nonzero = (16u << 26u) | 8u;
     if (!cpu.step(bc_ctr_nonzero) || cpu.ctr != 1u || cpu.pc != ctr_pc + 8u) return false;
 
+    // A not-taken linked bc still decrements CTR when requested and writes LR.
+    cpu.ctr = 1u; cpu.cr = 0u;
+    const auto not_taken_pc = cpu.pc;
+    const std::uint32_t bc_not_taken_link =
+        (16u << 26u) | (2u << 21u) | (8u << 16u) | 8u | 1u;
+    if (!cpu.step(bc_not_taken_link) || cpu.ctr != 0u ||
+        cpu.pc != not_taken_pc + 4u || cpu.lr != not_taken_pc + 4u) return false;
+
+    // A negative conditional-branch displacement is sign-extended from BD.
+    const auto backward_branch_pc = cpu.pc;
+    const std::uint32_t bc_backward =
+        (16u << 26u) | (20u << 21u) | 0xfffcu;
+    if (!cpu.step(bc_backward) || cpu.pc != backward_branch_pc - 4u) return false;
+
     // bclrl branches to the old aligned LR, then stores the return address.
     cpu.lr = 0x2347u;
     const auto link_return_address = cpu.pc + 4u;
