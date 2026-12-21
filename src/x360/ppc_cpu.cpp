@@ -680,15 +680,15 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         const bool link = (instruction & 1u) != 0u;
 
         bool ctr_ok = true;
-        if ((bo & 0x10u) == 0u) {
+        if ((bo & 0x04u) == 0u) {
             --ctr;
             const bool ctr_nonzero = ctr != 0u;
-            ctr_ok = ctr_nonzero != ((bo & 0x08u) != 0u);
+            ctr_ok = ctr_nonzero != ((bo & 0x02u) != 0u);
         }
         bool condition_ok = true;
-        if ((bo & 0x04u) == 0u) {
+        if ((bo & 0x10u) == 0u) {
             const bool cr_bit = ((cr >> (31u - bi)) & 1u) != 0u;
-            condition_ok = cr_bit == ((bo & 0x02u) != 0u);
+            condition_ok = cr_bit == ((bo & 0x08u) != 0u);
         }
         if (link) lr = next_pc;
         if (ctr_ok && condition_ok) {
