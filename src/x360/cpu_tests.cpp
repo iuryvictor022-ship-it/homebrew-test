@@ -351,13 +351,13 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step((34u << 26u) | (17u << 21u) | (2u << 16u) | 0xffffu) ||
         cpu.gpr[17] != 0x5au) X360_TEST_FAIL();
     cpu.gpr[17] = 0xabcdef0123456789ull;
-    const auto byte_fault_pc = cpu.pc;
+    const auto final_byte_fault_pc = cpu.pc;
     if (cpu.step_detailed((34u << 26u) | (17u << 21u) | (2u << 16u)) !=
             StepResult::MemoryOutOfBounds ||
-        cpu.gpr[17] != 0xabcdef0123456789ull || cpu.pc != byte_fault_pc) X360_TEST_FAIL();
+        cpu.gpr[17] != 0xabcdef0123456789ull || cpu.pc != final_byte_fault_pc) X360_TEST_FAIL();
     cpu.gpr[18] = 0x123456789abcdef0ull;
     if (cpu.step_detailed((38u << 26u) | (18u << 21u) | (2u << 16u)) !=
-            StepResult::MemoryOutOfBounds || cpu.pc != byte_fault_pc) X360_TEST_FAIL();
+            StepResult::MemoryOutOfBounds || cpu.pc != final_byte_fault_pc) X360_TEST_FAIL();
     std::uint8_t final_byte = 0;
     if (!cpu.memory.read8(0x000fffffu, final_byte) || final_byte != 0x5au) X360_TEST_FAIL();
     // Byte stores truncate to eight bits, preserve adjacent bytes, and allow unaligned addresses.
