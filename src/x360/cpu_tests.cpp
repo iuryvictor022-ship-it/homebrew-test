@@ -836,6 +836,17 @@ bool run_cpu_smoke_tests() {
     cpu.pc = 0x4000u; cpu.cr = 0u;
     if (!cpu.step(bc_cr_true) || cpu.pc != 0x4004u || cpu.ctr != 9u) X360_TEST_FAIL();
 
+    // LK updates LR even when the branch predicate is false; CTR testing
+    // still decrements CTR before the CR predicate decides to fall through.
+    const std::uint32_t bc_not_taken_link =
+        (16u << 26u) | (8u << 21u) | 8u | 1u;
+    cpu.pc = 0x4800u; cpu.lr = 0x9999u; cpu.ctr = 3u; cpu.cr = 0u;
+    if (!cpu.step(bc_not_taken_link) || cpu.pc != 0x4804u ||
+        cpu.lr != 0x4804u || cpu.ctr != 2u) X360_TEST_FAIL();
+    cpu.pc = 0x4800u; cpu.lr = 0x9999u; cpu.ctr = 1u; cpu.cr = 0u;
+    if (!cpu.step(bc_not_taken_link) || cpu.pc != 0x4804u ||
+        cpu.lr != 0x4804u || cpu.ctr != 0u) X360_TEST_FAIL();
+
     const std::uint32_t bc_cr_false = (16u << 26u) | (4u << 21u) | 8u;
     cpu.pc = 0x5000u; cpu.cr = 0u;
     if (!cpu.step(bc_cr_false) || cpu.pc != 0x5008u) X360_TEST_FAIL();
