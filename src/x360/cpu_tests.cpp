@@ -152,6 +152,25 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(rotate_mask(23, 10, 14, 13, 0, 31)) ||
         cpu.gpr[14] != 0x468acf02u) return false; // rlwnm
 
+    // Word shifts: logical shifts zero-extend and arithmetic shifts sign-extend.
+    const auto shift_xform = [](unsigned rs, unsigned ra, unsigned rb, unsigned xo) {
+        return (31u << 26u) | (rs << 21u) | (ra << 16u) | (rb << 11u) | (xo << 1u);
+    };
+    cpu.gpr[10] = 0x12345678u; cpu.gpr[11] = 8u;
+    if (!cpu.step(shift_xform(10, 12, 11, 24)) || cpu.gpr[12] != 0x34567800u) return false;
+    if (!cpu.step(shift_xform(10, 13, 11, 536)) || cpu.gpr[13] != 0x00123456u) return false;
+    cpu.gpr[11] = 32u;
+    if (!cpu.step(shift_xform(10, 14, 11, 24)) || cpu.gpr[14] != 0u) return false;
+    if (!cpu.step(shift_xform(10, 14, 11, 536)) || cpu.gpr[14] != 0u) return false;
+    cpu.gpr[10] = 0x80000001u; cpu.gpr[11] = 1u; cpu.xer = 0u;
+    if (!cpu.step(shift_xform(10, 15, 11, 792)) ||
+        cpu.gpr[15] != 0xffffffffc0000000ull || (cpu.xer & 0x20000000u) == 0u) return false;
+    cpu.gpr[11] = 32u;
+    if (!cpu.step(shift_xform(10, 16, 11, 792)) || cpu.gpr[16] != 0xffffffffffffffffull) return false;
+    cpu.gpr[10] = 0x80000000u; cpu.xer = 0u;
+    if (!cpu.step(shift_xform(10, 17, 4u, 824)) ||
+        cpu.gpr[17] != 0xfffffffff8000000ull || (cpu.xer & 0x20000000u) == 0u) return false;
+
     // Clear sticky SO before tests that assert compare/record CR nibbles without SO.
     cpu.xer = 0u;
 
