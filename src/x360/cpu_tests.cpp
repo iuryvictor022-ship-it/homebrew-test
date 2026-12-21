@@ -3,10 +3,15 @@
 #include "x360/xex2_header.hpp"
 #include <vector>
 #include <cstdio>
+#include <type_traits>
 
 #define X360_TEST_FAIL() do { std::fprintf(stderr, "X360 regression failure at line %d\\n", __LINE__); return false; } while (false)
 
 namespace x360 {
+static_assert(!std::is_copy_constructible<PpcCpu>::value, "PpcCpu must not copy its self-referential bus");
+static_assert(!std::is_copy_assignable<PpcCpu>::value, "PpcCpu must not copy-assign its self-referential bus");
+static_assert(!std::is_move_constructible<PpcCpu>::value, "PpcCpu must not move its self-referential bus");
+static_assert(!std::is_move_assignable<PpcCpu>::value, "PpcCpu must not move-assign its self-referential bus");
 bool run_cpu_smoke_tests() {
     // Empty and undersized guest RAM must fail safely without changing outputs.
     GuestMemory empty_memory(0u);
