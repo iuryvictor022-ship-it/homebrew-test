@@ -237,6 +237,22 @@ bool PpcCpu::step(std::uint32_t instruction) {
         if (!memory.write16(address, static_cast<std::uint16_t>(gpr[rt_rs]))) return false;
         pc = next_pc; return true;
     }
+    case 33: { // lwzu (update-form word load)
+        if (ra == 0u || ra == rt_rs) return false;
+        const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
+        std::uint32_t value = 0;
+        if (!memory.read32(address, value)) return false;
+        gpr[rt_rs] = value;
+        gpr[ra] = address;
+        pc = next_pc; return true;
+    }
+    case 37: { // stwu (update-form word store)
+        if (ra == 0u) return false;
+        const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
+        if (!memory.write32(address, static_cast<std::uint32_t>(gpr[rt_rs]))) return false;
+        gpr[ra] = address;
+        pc = next_pc; return true;
+    }
     case 32: { // lwz
         std::uint32_t value = 0;
         const std::uint32_t address = static_cast<std::uint32_t>(base + static_cast<std::int16_t>(immediate));
