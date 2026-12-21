@@ -211,6 +211,16 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         case 28:  result = gpr[rt_rs] & gpr[rb]; break; // and
         case 444: result = gpr[rt_rs] | gpr[rb]; break; // or
         case 316: result = gpr[rt_rs] ^ gpr[rb]; break; // xor
+        case 27: { // sld: 64-bit logical left shift
+            const std::uint64_t amount = gpr[rb] & 0x3fu;
+            result = (amount & 0x20u) != 0u ? 0u : (gpr[rt_rs] << amount);
+            break;
+        }
+        case 539: { // srd: 64-bit logical right shift
+            const std::uint64_t amount = gpr[rb] & 0x3fu;
+            result = (amount & 0x20u) != 0u ? 0u : (gpr[rt_rs] >> amount);
+            break;
+        }
         case 24: { // slw
             const unsigned amount = static_cast<unsigned>(gpr[rb] & 0x3fu);
             const std::uint32_t word = static_cast<std::uint32_t>(gpr[rt_rs]);
