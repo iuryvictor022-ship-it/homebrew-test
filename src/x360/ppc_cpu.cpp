@@ -206,12 +206,17 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             pc = next_pc;
             return StepResult::Executed;
         }
-        case 235: { // mullw: full signed 32x32 product placed in the GPR
+        case 235: { // mullw: low 32 product bits; upper GPR word is deterministic zero-fill
             const std::int64_t lhs = static_cast<std::int32_t>(gpr[ra] & 0xffffffffu);
             const std::int64_t rhs = static_cast<std::int32_t>(gpr[rb] & 0xffffffffu);
-            result = static_cast<std::uint64_t>(lhs * rhs);
+            const std::uint32_t low_word = static_cast<std::uint32_t>(lhs * rhs);
+            result = low_word;
             gpr[rt_rs] = result;
-            if (record) set_cr0_from_signed(cr, result, (xer & XER_SO) != 0u);
+            if (record) {
+                const std::int32_t signed_result = static_cast<std::int32_t>(low_word);
+                set_cr_field(cr, 0u, signed_result < 0, signed_result > 0,
+                             signed_result == 0, (xer & XER_SO) != 0u);
+            }
             pc = next_pc;
             return StepResult::Executed;
         }
