@@ -238,6 +238,36 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
 
     if (opcode == 31u) { // selected X-form integer operations and compares
         const unsigned xo = (instruction >> 1u) & 0x3ffu;
+        // Indexed byte/word loads. Effective addresses are computed from RA+RB;
+        // update forms commit RA only after a successful memory access.
+        if (xo == 23u || xo == 55u || xo == 87u || xo == 119u) {
+            const bool update = xo == 55u || xo == 119u;
+            const bool byte_access = xo == 87u || xo == 119u;
+            if (update && (ra == 0u || (!byte_access && rt_rs == ra) ||
+                           (byte_access && rt_rs == ra)))
+                return StepResult::InvalidForm;
+            const std::uint64_t effective = (ra == 0u ? 0u : gpr[ra]) + gpr[rb];
+            if (effective > UINT32_MAX) return StepResult::MemoryOutOfBounds;
+            const auto address = static_cast<std::uint32_t>(effective);
+            if (byte_access) {
+                std::uint8_t value = 0u;
+                const auto access = memory.read8_checked(address, value);
+                if (access != MemoryAccessResult::Success)
+                    return access == MemoryAccessResult::Misaligned
+                        ? StepResult::MemoryMisaligned : StepResult::MemoryOutOfBounds;
+                gpr[rt_rs] = value;
+            } else {
+                std::uint32_t value = 0u;
+                const auto access = memory.read32_checked(address, value);
+                if (access != MemoryAccessResult::Success)
+                    return access == MemoryAccessResult::Misaligned
+                        ? StepResult::MemoryMisaligned : StepResult::MemoryOutOfBounds;
+                gpr[rt_rs] = value;
+            }
+            if (update) gpr[ra] = effective;
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         // isel uses a five-bit XO plus a CR-bit selector in bits 6-10.
         if (((instruction >> 1u) & 0x1fu) == 15u) {
             if ((instruction & 1u) != 0u) return StepResult::InvalidForm;
