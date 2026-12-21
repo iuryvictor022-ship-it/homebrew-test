@@ -263,6 +263,21 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             xer = (xer & ~0x20000000u) | (discarded_one ? 0x20000000u : 0u);
             break;
         }
+        case 954: { // extsb: sign-extend low byte
+            result = static_cast<std::uint64_t>(
+                static_cast<std::int64_t>(static_cast<std::int8_t>(gpr[rt_rs] & 0xffu)));
+            break;
+        }
+        case 922: { // extsh: sign-extend low halfword
+            result = static_cast<std::uint64_t>(
+                static_cast<std::int64_t>(static_cast<std::int16_t>(gpr[rt_rs] & 0xffffu)));
+            break;
+        }
+        case 986: { // extsw: sign-extend low word
+            result = static_cast<std::uint64_t>(
+                static_cast<std::int64_t>(static_cast<std::int32_t>(gpr[rt_rs] & 0xffffffffu)));
+            break;
+        }
         case 824: { // srawi: SH is encoded in the RB field
             const unsigned amount = rb;
             const std::uint32_t word = static_cast<std::uint32_t>(gpr[rt_rs]);
