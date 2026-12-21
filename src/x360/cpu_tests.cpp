@@ -18,6 +18,17 @@ bool run_cpu_smoke_tests() {
     if (cpu.step((32u << 26u) | (9u << 21u) | 0xffffu) || cpu.pc != pc_before_fault) return false;
     const std::uint32_t branch_pc = static_cast<std::uint32_t>(cpu.pc);
     if (!cpu.step((18u << 26u) | 9u) || cpu.pc != branch_pc + 8u || cpu.lr != branch_pc + 4u) return false;
+    // X-form integer arithmetic and logical instructions.
+    cpu.gpr[10] = 19u; cpu.gpr[11] = 7u;
+    const auto xform = [](unsigned rt, unsigned ra, unsigned rb, unsigned xo) {
+        return (31u << 26u) | (rt << 21u) | (ra << 16u) | (rb << 11u) | (xo << 1u);
+    };
+    if (!cpu.step(xform(10, 12, 11, 266)) || cpu.gpr[12] != 26u) return false;
+    if (!cpu.step(xform(11, 13, 10, 40)) || cpu.gpr[13] != 12u) return false;
+    if (!cpu.step(xform(10, 14, 11, 28)) || cpu.gpr[14] != 3u) return false;
+    if (!cpu.step(xform(10, 15, 11, 444)) || cpu.gpr[15] != 23u) return false;
+    if (!cpu.step(xform(10, 16, 11, 316)) || cpu.gpr[16] != 20u) return false;
+
     const std::array<std::uint8_t, 4> bytes{{0x38, 0x60, 0x00, 0x2a}};
     if (PpcCpu::decode_big_endian(bytes) != ((14u << 26u) | (3u << 21u) | 42u)) return false;
     const auto before = cpu.pc;
