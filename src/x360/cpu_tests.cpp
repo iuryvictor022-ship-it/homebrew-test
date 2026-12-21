@@ -136,6 +136,25 @@ bool run_cpu_smoke_tests() {
         cpu.gpr[12] != 0xfffffffffffffffeull ||
         (cpu.xer & 0x20000000u) != 0u) return false;
 
+    // addze adds XER[CA]; addme adds XER[CA] - 1. Both refresh CA.
+    cpu.xer = 0x20000000u;
+    cpu.gpr[10] = 0xffffffffffffffffull;
+    if (!cpu.step(xform(10, 12, 0, 202)) || cpu.gpr[12] != 0u ||
+        (cpu.xer & 0x20000000u) == 0u) return false;
+    cpu.gpr[10] = 5u;
+    if (!cpu.step(xform(10, 12, 0, 202)) || cpu.gpr[12] != 6u ||
+        (cpu.xer & 0x20000000u) != 0u) return false;
+    cpu.xer = 0u; cpu.gpr[10] = 0u;
+    if (!cpu.step(xform(10, 12, 0, 234)) ||
+        cpu.gpr[12] != 0xffffffffffffffffull ||
+        (cpu.xer & 0x20000000u) != 0u) return false;
+    cpu.xer = 0x20000000u;
+    if (!cpu.step(xform(10, 12, 0, 234)) || cpu.gpr[12] != 0u ||
+        (cpu.xer & 0x20000000u) == 0u) return false;
+    cpu.xer = 0u; cpu.gpr[10] = 5u;
+    if (!cpu.step(xform(10, 12, 0, 234)) || cpu.gpr[12] != 4u ||
+        (cpu.xer & 0x20000000u) == 0u) return false;
+
     // Word rotate/mask instructions operate on the low 32 bits and zero-extend.
     const auto rotate_mask = [](unsigned op, unsigned rs, unsigned ra,
                                 unsigned sh, unsigned mb, unsigned me) {
