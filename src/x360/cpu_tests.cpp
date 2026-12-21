@@ -712,6 +712,30 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(bc_not_taken_link) || cpu.ctr != 0u ||
         cpu.pc != not_taken_pc + 4u || cpu.lr != not_taken_pc + 4u) return false;
 
+    // BO truth-table coverage: independently ignore/test CTR and CR,
+    // including the CTR-zero sense and both CR-bit senses.
+    const std::uint32_t bc_always = (16u << 26u) | (20u << 21u) | 8u;
+    cpu.pc = 0x2000u; cpu.ctr = 7u; cpu.cr = 0u;
+    if (!cpu.step(bc_always) || cpu.pc != 0x2008u || cpu.ctr != 7u) return false;
+
+    const std::uint32_t bc_ctr_zero = (16u << 26u) | (12u << 21u) | 8u;
+    cpu.pc = 0x3000u; cpu.ctr = 1u;
+    if (!cpu.step(bc_ctr_zero) || cpu.pc != 0x3008u || cpu.ctr != 0u) return false;
+    cpu.pc = 0x3000u; cpu.ctr = 2u;
+    if (!cpu.step(bc_ctr_zero) || cpu.pc != 0x3004u || cpu.ctr != 1u) return false;
+
+    const std::uint32_t bc_cr_true = (16u << 26u) | (18u << 21u) | 8u;
+    cpu.pc = 0x4000u; cpu.ctr = 9u; cpu.cr = 0x80000000u;
+    if (!cpu.step(bc_cr_true) || cpu.pc != 0x4008u || cpu.ctr != 9u) return false;
+    cpu.pc = 0x4000u; cpu.cr = 0u;
+    if (!cpu.step(bc_cr_true) || cpu.pc != 0x4004u || cpu.ctr != 9u) return false;
+
+    const std::uint32_t bc_cr_false = (16u << 26u) | (16u << 21u) | 8u;
+    cpu.pc = 0x5000u; cpu.cr = 0u;
+    if (!cpu.step(bc_cr_false) || cpu.pc != 0x5008u) return false;
+    cpu.pc = 0x5000u; cpu.cr = 0x80000000u;
+    if (!cpu.step(bc_cr_false) || cpu.pc != 0x5004u) return false;
+
     // A negative conditional-branch displacement is sign-extended from BD.
     const auto backward_branch_pc = cpu.pc;
     const std::uint32_t bc_backward =
