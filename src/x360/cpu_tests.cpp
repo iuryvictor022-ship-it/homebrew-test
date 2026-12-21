@@ -354,6 +354,27 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step((40u << 26u) | (10u << 21u) | 0x108u) || cpu.gpr[10] != 0x80feu) X360_TEST_FAIL(); // lhz
     if (!cpu.step((42u << 26u) | (11u << 21u) | 0x108u) ||
         cpu.gpr[11] != 0xffffffffffff80feull) X360_TEST_FAIL(); // lha
+    // Update halfword forms update RA only after a successful aligned read.
+    cpu.gpr[19] = 0x100u;
+    cpu.gpr[20] = 0xfeedfacecafebeefull;
+    if (!cpu.step((41u << 26u) | (20u << 21u) | (19u << 16u) | 8u) ||
+        cpu.gpr[20] != 0x80feu || cpu.gpr[19] != 0x108u) X360_TEST_FAIL(); // lhzu
+    cpu.gpr[19] = 0x100u;
+    cpu.gpr[21] = 0u;
+    if (!cpu.step((43u << 26u) | (21u << 21u) | (19u << 16u) | 8u) ||
+        cpu.gpr[21] != 0xffffffffffff80feull || cpu.gpr[19] != 0x108u) X360_TEST_FAIL(); // lhau
+    const auto halfword_update_pc = cpu.pc;
+    cpu.gpr[19] = 0x100u; cpu.gpr[20] = 0x1234u;
+    if (cpu.step_detailed((41u << 26u) | (20u << 21u) | (19u << 16u) | 9u) !=
+            StepResult::MemoryMisaligned ||
+        cpu.gpr[19] != 0x100u || cpu.gpr[20] != 0x1234u ||
+        cpu.pc != halfword_update_pc) X360_TEST_FAIL();
+    if (cpu.step_detailed((43u << 26u) | (20u << 21u) | (19u << 16u)) !=
+            StepResult::InvalidForm ||
+        cpu.gpr[19] != 0x100u || cpu.pc != halfword_update_pc) X360_TEST_FAIL();
+    if (cpu.step_detailed((41u << 26u) | (19u << 21u) | (19u << 16u)) !=
+            StepResult::InvalidForm ||
+        cpu.gpr[19] != 0x100u || cpu.pc != halfword_update_pc) X360_TEST_FAIL();
     const auto halfword_pc = cpu.pc;
     if (cpu.step((40u << 26u) | (12u << 21u) | 0x109u) || cpu.pc != halfword_pc) X360_TEST_FAIL();
     // Loads replace the entire GPR with the architecturally extended value.
