@@ -126,6 +126,24 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[22] = 0xffffu;
     if (!cpu.step(cmpldi) || ((cpu.cr >> 20u) & 0xfu) != 2u) return false;
 
+    // Signed 64-bit register and immediate comparisons preserve the high word.
+    cpu.gpr[20] = 0xffffffffffffffffull; // -1
+    cpu.gpr[21] = 1u;
+    const std::uint32_t cmpd = (31u << 26u) | (2u << 23u) | (1u << 21u) |
+                               (20u << 16u) | (21u << 11u);
+    if (!cpu.step(cmpd) || ((cpu.cr >> 20u) & 0xfu) != 8u) return false;
+    cpu.gpr[20] = 0x0000000100000000ull;
+    cpu.gpr[21] = 0x00000000ffffffffull;
+    if (!cpu.step(cmpd) || ((cpu.cr >> 20u) & 0xfu) != 4u) return false;
+    cpu.gpr[22] = 0xffffffffffffffffull;
+    const std::uint32_t cmpdi = (11u << 26u) | (2u << 23u) | (1u << 21u) |
+                                (22u << 16u) | 1u;
+    if (!cpu.step(cmpdi) || ((cpu.cr >> 20u) & 0xfu) != 8u) return false;
+    cpu.gpr[22] = 0x0000000100000001ull;
+    if (!cpu.step(cmpdi) || ((cpu.cr >> 20u) & 0xfu) != 4u) return false;
+    cpu.gpr[22] = 1u;
+    if (!cpu.step(cmpdi) || ((cpu.cr >> 20u) & 0xfu) != 2u) return false;
+
     // Compare updates CR0; bc can consume its LT bit without touching CTR.
     cpu.gpr[17] = 5u;
     const std::uint32_t cmpi_lt = (11u << 26u) | (17u << 16u) | 7u;
