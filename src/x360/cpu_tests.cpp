@@ -55,6 +55,25 @@ bool run_cpu_smoke_tests() {
     if (cpu.memory.read8_checked(0x00100000u, checked_byte) != MemoryAccessResult::OutOfBounds ||
         cpu.memory.write8_checked(0x00100000u, 0xa5u) != MemoryAccessResult::OutOfBounds)
         X360_TEST_FAIL();
+    // lbz/stb permit unaligned byte addresses and preserve state on range faults.
+    cpu.gpr[2] = 0x103u;
+    cpu.gpr[1] = 0xfeedfaceu;
+    const auto byte_load_pc = cpu.pc;
+    const std::uint32_t test_lbz = (34u << 26u) | (1u << 21u) | (2u << 16u);
+    if (cpu.step_detailed(test_lbz) != StepResult::Executed ||
+        cpu.gpr[1] != 0x5au || cpu.pc != byte_load_pc + 4u) X360_TEST_FAIL();
+    cpu.gpr[3] = 0x1a5u;
+    const std::uint32_t test_stb = (38u << 26u) | (3u << 21u) | (2u << 16u) | 1u;
+    if (cpu.step_detailed(test_stb) != StepResult::Executed) X360_TEST_FAIL();
+    if (cpu.memory.read8_checked(0x104u, checked_byte) != MemoryAccessResult::Success ||
+        checked_byte != 0xa5u) X360_TEST_FAIL();
+    cpu.gpr[2] = 0x00100000u;
+    cpu.gpr[1] = 0x1122334455667788ull;
+    const auto byte_fault_pc = cpu.pc;
+    if (cpu.step_detailed(test_lbz) != StepResult::MemoryOutOfBounds ||
+        cpu.gpr[1] != 0x1122334455667788ull || cpu.pc != byte_fault_pc) X360_TEST_FAIL();
+    if (cpu.step_detailed(test_stb) != StepResult::MemoryOutOfBounds ||
+        cpu.pc != byte_fault_pc) X360_TEST_FAIL();
     // Checked memory APIs distinguish alignment faults from range faults.
     std::uint32_t checked_word = 0;
     if (cpu.memory.read32_checked(1u, checked_word) != MemoryAccessResult::Misaligned) X360_TEST_FAIL();
