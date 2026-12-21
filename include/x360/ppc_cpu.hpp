@@ -54,7 +54,7 @@ public:
     MemoryAccessResult write64(std::uint32_t address, std::uint64_t value);
 
 private:
-    bool translate(std::uint32_t address, std::uint32_t& offset) const noexcept;
+    bool translate(std::uint32_t address, std::size_t width, std::uint32_t& offset) const noexcept;
     GuestMemory* ram_;
     std::uint32_t ram_base_;
 };
