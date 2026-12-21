@@ -238,6 +238,7 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
 
     if (opcode == 31u) { // selected X-form integer operations and compares
         const unsigned xo = (instruction >> 1u) & 0x3ffu;
+        const unsigned rb = (instruction >> 11u) & 31u;
         // Indexed byte/word loads. Effective addresses are computed from RA+RB;
         // update forms commit RA only after a successful memory access.
         if (xo == 23u || xo == 55u || xo == 87u || xo == 119u) {
@@ -352,7 +353,6 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             pc = next_pc;
             return StepResult::Executed;
         }
-        const unsigned rb = (instruction >> 11u) & 31u;
         const bool record = (instruction & 1u) != 0u;
         std::uint64_t result = 0;
         bool arithmetic_destination = false;
