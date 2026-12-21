@@ -168,6 +168,15 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         const bool record = (instruction & 1u) != 0u;
         std::uint64_t result = 0;
         switch (xo) {
+        case 233: { // mulld: low 64 bits of signed doubleword product
+            const std::uint64_t lhs = gpr[ra];
+            const std::uint64_t rhs = gpr[rb];
+            result = lhs * rhs; // low 64 bits are identical for signed/unsigned multiplication
+            gpr[rt_rs] = result;
+            if (record) set_cr0_from_signed(cr, result, (xer & XER_SO) != 0u);
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         case 122: { // popcntb: count set bits independently in each source byte
             if (rb != 0u || record) return StepResult::InvalidForm;
             const std::uint64_t source = gpr[rt_rs];
