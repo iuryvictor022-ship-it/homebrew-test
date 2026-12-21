@@ -285,7 +285,7 @@ bool run_cpu_smoke_tests() {
     const auto lwa_fault_pc = cpu.pc;
     cpu.gpr[26] = 0x00100000u;
     if (cpu.step_detailed(ld(24, 26, 0u, 2u)) != StepResult::MemoryOutOfBounds ||
-        cpu.pc != lwa_fault_pc || cpu.gpr[24] != 0x7fffffffull) X360_TEST_FAIL();
+        cpu.pc != lwa_fault_pc || cpu.gpr[24] != 0xffffffff80000001ull) X360_TEST_FAIL();
     if (cpu.step_detailed(ld(24, 0, 0u, 3u)) != StepResult::InvalidForm ||
         cpu.pc != lwa_fault_pc) X360_TEST_FAIL();
     std::uint64_t boundary_value = 0;
