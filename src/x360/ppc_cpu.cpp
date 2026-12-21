@@ -168,6 +168,34 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         const bool record = (instruction & 1u) != 0u;
         std::uint64_t result = 0;
         switch (xo) {
+        case 75: { // mulhw: upper 32 bits of signed word product
+            if ((instruction & (1u << 10u)) != 0u) return StepResult::InvalidForm;
+            const std::int64_t lhs = static_cast<std::int32_t>(gpr[ra] & 0xffffffffu);
+            const std::int64_t rhs = static_cast<std::int32_t>(gpr[rb] & 0xffffffffu);
+            const std::uint64_t product = static_cast<std::uint64_t>(lhs * rhs);
+            const std::uint32_t high_word = static_cast<std::uint32_t>(product >> 32u);
+            result = static_cast<std::uint64_t>(
+                static_cast<std::int64_t>(static_cast<std::int32_t>(high_word)));
+            gpr[rt_rs] = result;
+            if (record) set_cr0_from_signed(cr, result, (xer & XER_SO) != 0u);
+            pc = next_pc;
+            return StepResult::Executed;
+        }
+        case 11: { // mulhwu: upper 32 bits of unsigned word product
+            if ((instruction & (1u << 10u)) != 0u) return StepResult::InvalidForm;
+            const std::uint64_t lhs = static_cast<std::uint32_t>(gpr[ra]);
+            const std::uint64_t rhs = static_cast<std::uint32_t>(gpr[rb]);
+            result = static_cast<std::uint32_t>((lhs * rhs) >> 32u);
+            gpr[rt_rs] = result;
+            if (record) {
+                const std::int32_t signed_result = static_cast<std::int32_t>(
+                    static_cast<std::uint32_t>(result));
+                set_cr0_from_signed(cr, static_cast<std::uint64_t>(
+                    static_cast<std::int64_t>(signed_result)), (xer & XER_SO) != 0u);
+            }
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         case 233: { // mulld: low 64 bits of signed doubleword product
             if ((instruction & (1u << 10u)) != 0u) return StepResult::InvalidForm;
             const std::uint64_t lhs = gpr[ra];
