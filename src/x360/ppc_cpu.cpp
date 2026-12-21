@@ -206,7 +206,8 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             pc = next_pc;
             return StepResult::Executed;
         }
-        case 235: { // mullw: low 32 product bits; OE updates word overflow flags
+        case 235: // mullw without OE
+        case 747: { // mullwo: low 32 product bits; OE updates word overflow flags
             const std::int64_t lhs = static_cast<std::int32_t>(gpr[ra] & 0xffffffffu);
             const std::int64_t rhs = static_cast<std::int32_t>(gpr[rb] & 0xffffffffu);
             const std::int64_t product = lhs * rhs;
