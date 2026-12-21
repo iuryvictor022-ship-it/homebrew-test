@@ -14,6 +14,19 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step((32u << 26u) | (7u << 21u) | 0x100u) || cpu.gpr[7] != 0x12345678u) return false;
     if (!cpu.step((38u << 26u) | (6u << 21u) | 0x104u)) return false;
     if (!cpu.step((34u << 26u) | (8u << 21u) | 0x104u) || cpu.gpr[8] != 0x78u) return false;
+    // Update-form word operations update RA only after successful memory access.
+    cpu.gpr[22] = 0x180u; cpu.gpr[23] = 0xabcdef01u;
+    const std::uint32_t stwu = (37u << 26u) | (23u << 21u) | (22u << 16u) | 0x20u;
+    if (!cpu.step(stwu) || cpu.gpr[22] != 0x1a0u) return false;
+    cpu.gpr[22] = 0x180u;
+    const std::uint32_t lwzu = (33u << 26u) | (24u << 21u) | (22u << 16u) | 0x20u;
+    if (!cpu.step(lwzu) || cpu.gpr[24] != 0xabcdef01u || cpu.gpr[22] != 0x1a0u) return false;
+    const auto update_fault_pc = cpu.pc;
+    cpu.gpr[22] = 0xfffffffcu;
+    if (cpu.step(lwzu) || cpu.pc != update_fault_pc || cpu.gpr[22] != 0xfffffffcu) return false;
+    const std::uint32_t invalid_lwzu = (33u << 26u) | (22u << 21u) | (22u << 16u);
+    if (cpu.step(invalid_lwzu) || cpu.pc != update_fault_pc) return false;
+    cpu.gpr[22] = 0x180u;
     // Halfword loads/stores use big-endian order and distinguish zero/sign extension.
     cpu.gpr[9] = 0x000080feu;
     if (!cpu.step((44u << 26u) | (9u << 21u) | 0x108u)) return false; // sth
