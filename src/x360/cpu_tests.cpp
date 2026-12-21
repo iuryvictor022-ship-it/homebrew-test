@@ -22,7 +22,7 @@ bool run_cpu_smoke_tests() {
     const std::uint32_t lwzu = (33u << 26u) | (24u << 21u) | (22u << 16u) | 0x20u;
     if (!cpu.step(lwzu) || cpu.gpr[24] != 0xabcdef01u || cpu.gpr[22] != 0x1a0u) return false;
     const auto update_fault_pc = cpu.pc;
-    cpu.gpr[22] = 0xfffffffcu;
+    cpu.gpr[22] = 0x00100000u;
     if (cpu.step(lwzu) || cpu.pc != update_fault_pc || cpu.gpr[22] != 0xfffffffcu) return false;
     const std::uint32_t invalid_lwzu = (33u << 26u) | (22u << 21u) | (22u << 16u);
     if (cpu.step(invalid_lwzu) || cpu.pc != update_fault_pc) return false;
