@@ -479,6 +479,10 @@ bool run_cpu_smoke_tests() {
         cpu.gpr[reg] = 0x10203040u + (reg - 28u);
     if (cpu.step_detailed((47u << 26u) | (28u << 21u) | 0x180u) !=
             StepResult::Executed) X360_TEST_FAIL();
+    std::uint32_t multiple_word = 0u;
+    if (!cpu.memory.read32(0x180u, multiple_word) || multiple_word != 0x10203040u ||
+        !cpu.memory.read32(0x18cu, multiple_word) || multiple_word != 0x10203043u)
+        X360_TEST_FAIL();
     for (unsigned reg = 28u; reg < 32u; ++reg) cpu.gpr[reg] = 0u;
     if (cpu.step_detailed((46u << 26u) | (28u << 21u) | 0x180u) !=
             StepResult::Executed) X360_TEST_FAIL();
