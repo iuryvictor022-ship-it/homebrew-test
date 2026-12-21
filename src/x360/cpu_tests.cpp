@@ -181,6 +181,20 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(shift_xform(10, 20, 11, 27)) || cpu.gpr[20] != 0u) return false;
     if (!cpu.step(shift_xform(10, 21, 11, 539)) || cpu.gpr[21] != 0u) return false;
 
+    // 64-bit arithmetic right shift sign-extends and records discarded one bits in CA.
+    cpu.gpr[10] = 0x8000000000000001ull; cpu.gpr[11] = 1u; cpu.xer = 0u;
+    if (!cpu.step(shift_xform(10, 22, 11, 794)) ||
+        cpu.gpr[22] != 0xc000000000000000ull || (cpu.xer & 0x20000000u) == 0u) return false;
+    cpu.gpr[10] = 0x7fffffffffffffffull; cpu.gpr[11] = 4u; cpu.xer = 0u;
+    if (!cpu.step(shift_xform(10, 23, 11, 794)) ||
+        cpu.gpr[23] != 0x07ffffffffffffffull || (cpu.xer & 0x20000000u) != 0u) return false;
+    cpu.gpr[10] = 0x8000000000000000ull; cpu.gpr[11] = 64u; cpu.xer = 0u;
+    if (!cpu.step(shift_xform(10, 24, 11, 794)) ||
+        cpu.gpr[24] != 0xffffffffffffffffull || (cpu.xer & 0x20000000u) != 0u) return false;
+    cpu.gpr[10] = 0x8000000000000001ull; cpu.gpr[11] = 64u; cpu.xer = 0u;
+    if (!cpu.step(shift_xform(10, 25, 11, 794)) ||
+        cpu.gpr[25] != 0xffffffffffffffffull || (cpu.xer & 0x20000000u) == 0u) return false;
+
     // Clear sticky SO before tests that assert compare/record CR nibbles without SO.
     cpu.xer = 0u;
 
