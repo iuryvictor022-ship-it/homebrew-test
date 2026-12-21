@@ -117,6 +117,25 @@ bool run_cpu_smoke_tests() {
         (cpu.xer & 0xc0000000u) != 0xc0000000u ||
         ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
 
+    // Carry arithmetic: addc exposes unsigned carry-out in XER[CA].
+    cpu.xer = 0u;
+    cpu.gpr[10] = 0xffffffffffffffffull;
+    cpu.gpr[11] = 1u;
+    if (!cpu.step(xform(10, 12, 11, 10)) || cpu.gpr[12] != 0u ||
+        (cpu.xer & 0x20000000u) == 0u) return false;
+    cpu.gpr[10] = 10u; cpu.gpr[11] = 7u;
+    if (!cpu.step(xform(10, 12, 11, 10)) || cpu.gpr[12] != 17u ||
+        (cpu.xer & 0x20000000u) != 0u) return false;
+
+    // subfc sets CA when RB >= RA and clears it when an unsigned borrow occurs.
+    cpu.gpr[10] = 3u; cpu.gpr[11] = 5u;
+    if (!cpu.step(xform(10, 12, 11, 8)) || cpu.gpr[12] != 2u ||
+        (cpu.xer & 0x20000000u) == 0u) return false;
+    cpu.gpr[10] = 5u; cpu.gpr[11] = 3u;
+    if (!cpu.step(xform(10, 12, 11, 8)) ||
+        cpu.gpr[12] != 0xfffffffffffffffeull ||
+        (cpu.xer & 0x20000000u) != 0u) return false;
+
     // Clear sticky SO before tests that assert compare/record CR nibbles without SO.
     cpu.xer = 0u;
 
