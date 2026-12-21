@@ -60,3 +60,6 @@ The `x360::PpcCpu` module is only an instruction-interpreter experiment with a t
 - Do not add leaked, proprietary, or decompiled Minecraft code.
 - Do not include Minecraft textures, sounds, maps, branding, or other copyrighted game assets.
 - Use original code and assets, or materials with licenses that permit the intended use.
+
+
+The clean-room PowerPC interpreter also includes a limited word-shift subset (`slw`, `srw`, `sraw`, and `srawi`), with basic carry recording for arithmetic right shifts. This remains partial instruction coverage, not a complete Xenon CPU implementation.
