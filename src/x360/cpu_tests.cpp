@@ -222,6 +222,22 @@ bool run_cpu_smoke_tests() {
     if (cpu.step(lwzu) || cpu.pc != update_fault_pc || cpu.gpr[22] != 0x00100000u) return false;
     const std::uint32_t invalid_lwzu = (33u << 26u) | (22u << 21u) | (22u << 16u);
     if (cpu.step(invalid_lwzu) || cpu.pc != update_fault_pc) return false;
+    // Update-form loads/stores reject RA=0 before touching guest state.
+    cpu.gpr[0] = 0xfeedfacecafebeefull;
+    cpu.gpr[25] = 0x1122334455667788ull;
+    const std::uint32_t invalid_lwzu_zero_ra =
+        (33u << 26u) | (25u << 21u) | 0u | 0x20u;
+    if (cpu.step_detailed(invalid_lwzu_zero_ra) != StepResult::InvalidForm ||
+        cpu.pc != update_fault_pc || cpu.gpr[0] != 0xfeedfacecafebeefull ||
+        cpu.gpr[25] != 0x1122334455667788ull) return false;
+    const std::uint32_t invalid_stwu_zero_ra =
+        (37u << 26u) | (23u << 21u) | 0u | 0x20u;
+    if (cpu.step_detailed(invalid_stwu_zero_ra) != StepResult::InvalidForm ||
+        cpu.pc != update_fault_pc || cpu.gpr[0] != 0xfeedfacecafebeefull) return false;
+    const std::uint32_t invalid_lwzu_same_register =
+        (33u << 26u) | (22u << 21u) | (22u << 16u);
+    if (cpu.step_detailed(invalid_lwzu_same_register) != StepResult::InvalidForm ||
+        cpu.pc != update_fault_pc || cpu.gpr[22] != 0x00100000u) return false;
     const std::uint32_t failing_stwu = (37u << 26u) | (23u << 21u) | (22u << 16u) | 0x20u;
     if (cpu.step_detailed(failing_stwu) != StepResult::MemoryOutOfBounds ||
         cpu.pc != update_fault_pc || cpu.gpr[22] != 0x00100000u) return false;
