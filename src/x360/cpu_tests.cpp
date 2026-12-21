@@ -843,6 +843,18 @@ bool run_cpu_smoke_tests() {
         cpu.pc != invalid_xl_pc || cpu.lr != invalid_xl_lr ||
         cpu.ctr != invalid_xl_ctr || cpu.cr != invalid_xl_cr) X360_TEST_FAIL();
 
+    // mcrf copies one CR nibble without changing any other field.
+    const auto make_mcrf = [](unsigned bf, unsigned bfa) {
+        return (19u << 26u) | (bf << 23u) | (bfa << 18u);
+    };
+    cpu.pc = 0x7f20u; cpu.cr = 0x12345678u;
+    if (!cpu.step(make_mcrf(2u, 5u)) || cpu.cr != 0x12545678u ||
+        cpu.pc != 0x7f24u) X360_TEST_FAIL();
+    const auto mcrf_fault_cr = cpu.cr;
+    const auto mcrf_fault_pc = cpu.pc;
+    if (cpu.step_detailed(make_mcrf(1u, 6u) | 1u) != StepResult::InvalidForm ||
+        cpu.pc != mcrf_fault_pc || cpu.cr != mcrf_fault_cr) X360_TEST_FAIL();
+
     // mfcr and mtcrf transfer the condition register and selected CR fields.
     const auto make_cr_transfer = [](unsigned xo, unsigned rt, unsigned mask) {
         return (31u << 26u) | (rt << 21u) | (mask << 12u) | (xo << 1u);
