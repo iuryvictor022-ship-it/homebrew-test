@@ -718,6 +718,16 @@ bool run_cpu_smoke_tests() {
         (16u << 26u) | (20u << 21u) | 0xfffcu;
     if (!cpu.step(bc_backward) || cpu.pc != backward_branch_pc - 4u) return false;
 
+    // Absolute conditional branches sign-extend BD to the full guest
+    // address width and still update LR to the sequential address when LK=1.
+    const std::uint32_t bc_absolute_negative =
+        (16u << 26u) | (20u << 21u) | 0xfffcu | 2u | 1u;
+    cpu.pc = 0x12340000u;
+    const auto absolute_conditional_return = cpu.pc + 4u;
+    if (!cpu.step(bc_absolute_negative) ||
+        cpu.pc != 0xfffffffffffffffcull ||
+        cpu.lr != absolute_conditional_return) return false;
+
     // Relative branches use modulo-64-bit address arithmetic, including
     // guest PCs whose high bit is set or whose target wraps past UINT64_MAX.
     const std::uint32_t bc_forward =
