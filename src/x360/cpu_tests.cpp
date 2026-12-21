@@ -251,6 +251,22 @@ bool run_cpu_smoke_tests() {
         cpu.gpr[16] != 0x89abcdefu) return false; // lwz zero-extends
     const auto pc_before_fault = cpu.pc;
     if (cpu.step((32u << 26u) | (9u << 21u) | 0xffffu) || cpu.pc != pc_before_fault) return false;
+    // Byte accesses at the final RAM byte succeed; the first byte past RAM faults atomically.
+    cpu.gpr[2] = 0x00100000u;
+    if (!cpu.memory.write8(0x000fffffu, 0x5au)) return false;
+    cpu.gpr[17] = 0xffffffffffffffffull;
+    if (!cpu.step((34u << 26u) | (17u << 21u) | (2u << 16u) | 0xffffu) ||
+        cpu.gpr[17] != 0x5au) return false;
+    cpu.gpr[17] = 0xabcdef0123456789ull;
+    const auto byte_fault_pc = cpu.pc;
+    if (cpu.step_detailed((34u << 26u) | (17u << 21u) | (2u << 16u)) !=
+            StepResult::MemoryOutOfBounds ||
+        cpu.gpr[17] != 0xabcdef0123456789ull || cpu.pc != byte_fault_pc) return false;
+    cpu.gpr[18] = 0x123456789abcdef0ull;
+    if (cpu.step_detailed((38u << 26u) | (18u << 21u) | (2u << 16u)) !=
+            StepResult::MemoryOutOfBounds || cpu.pc != byte_fault_pc) return false;
+    std::uint8_t final_byte = 0;
+    if (!cpu.memory.read8(0x000fffffu, final_byte) || final_byte != 0x5au) return false;
     // Byte stores truncate to eight bits, preserve adjacent bytes, and allow unaligned addresses.
     cpu.gpr[9] = 0x123456789abcdef0ull;
     if (!cpu.step((38u << 26u) | (9u << 21u) | 0x113u)) return false; // stb
