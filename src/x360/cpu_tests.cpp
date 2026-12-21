@@ -91,6 +91,8 @@ bool run_cpu_smoke_tests() {
     if (cpu.memory.read16_checked(0x00100000u, checked_halfword) != MemoryAccessResult::OutOfBounds) X360_TEST_FAIL();
     if (cpu.memory.write16_checked(0x101u, 0x1234u) != MemoryAccessResult::Misaligned) X360_TEST_FAIL();
     if (cpu.memory.write16_checked(0x00100000u, 0x1234u) != MemoryAccessResult::OutOfBounds) X360_TEST_FAIL();
+    // Start the arithmetic instruction sequence from a known reset PC.
+    cpu.pc = 0u;
     if (!cpu.step((14u << 26u) | (3u << 21u) | 42u) || cpu.gpr[3] != 42u || cpu.pc != 4u) X360_TEST_FAIL();
     if (!cpu.step((15u << 26u) | (4u << 21u) | 1u) || cpu.gpr[4] != 0x10000u) X360_TEST_FAIL();
     // mulli sign-extends its immediate and reads GPR0 as an ordinary source.
