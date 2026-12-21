@@ -144,43 +144,48 @@ bool GuestMemory::write64(std::uint32_t address, std::uint64_t value) {
     return write64_checked(address, value) == MemoryAccessResult::Success;
 }
 
-bool GuestBus::translate(std::uint32_t address, std::uint32_t& offset) const noexcept {
-    if (address < ram_base_) return false;
+bool GuestBus::translate(std::uint32_t address, std::size_t width,
+                          std::uint32_t& offset) const noexcept {
+    if (address < ram_base_ || width == 0u) return false;
+    // A 32-bit guest access must not wrap past the end of its address space.
+    const std::uint64_t last_address = static_cast<std::uint64_t>(address) +
+                                       static_cast<std::uint64_t>(width) - 1u;
+    if (last_address > UINT32_MAX) return false;
     offset = address - ram_base_;
     return static_cast<std::size_t>(offset) < ram_->size();
 }
 
 MemoryAccessResult GuestBus::read8(std::uint32_t a, std::uint8_t& v) const {
     std::uint32_t o = 0u;
-    return translate(a, o) ? ram_->read8_checked(o, v) : MemoryAccessResult::OutOfBounds;
+    return translate(a, 1u, o) ? ram_->read8_checked(o, v) : MemoryAccessResult::OutOfBounds;
 }
 MemoryAccessResult GuestBus::read16(std::uint32_t a, std::uint16_t& v) const {
     std::uint32_t o = 0u;
-    return translate(a, o) ? ram_->read16_checked(o, v) : MemoryAccessResult::OutOfBounds;
+    return translate(a, 2u, o) ? ram_->read16_checked(o, v) : MemoryAccessResult::OutOfBounds;
 }
 MemoryAccessResult GuestBus::read32(std::uint32_t a, std::uint32_t& v) const {
     std::uint32_t o = 0u;
-    return translate(a, o) ? ram_->read32_checked(o, v) : MemoryAccessResult::OutOfBounds;
+    return translate(a, 4u, o) ? ram_->read32_checked(o, v) : MemoryAccessResult::OutOfBounds;
 }
 MemoryAccessResult GuestBus::read64(std::uint32_t a, std::uint64_t& v) const {
     std::uint32_t o = 0u;
-    return translate(a, o) ? ram_->read64_checked(o, v) : MemoryAccessResult::OutOfBounds;
+    return translate(a, 8u, o) ? ram_->read64_checked(o, v) : MemoryAccessResult::OutOfBounds;
 }
 MemoryAccessResult GuestBus::write8(std::uint32_t a, std::uint8_t v) {
     std::uint32_t o = 0u;
-    return translate(a, o) ? ram_->write8_checked(o, v) : MemoryAccessResult::OutOfBounds;
+    return translate(a, 1u, o) ? ram_->write8_checked(o, v) : MemoryAccessResult::OutOfBounds;
 }
 MemoryAccessResult GuestBus::write16(std::uint32_t a, std::uint16_t v) {
     std::uint32_t o = 0u;
-    return translate(a, o) ? ram_->write16_checked(o, v) : MemoryAccessResult::OutOfBounds;
+    return translate(a, 2u, o) ? ram_->write16_checked(o, v) : MemoryAccessResult::OutOfBounds;
 }
 MemoryAccessResult GuestBus::write32(std::uint32_t a, std::uint32_t v) {
     std::uint32_t o = 0u;
-    return translate(a, o) ? ram_->write32_checked(o, v) : MemoryAccessResult::OutOfBounds;
+    return translate(a, 4u, o) ? ram_->write32_checked(o, v) : MemoryAccessResult::OutOfBounds;
 }
 MemoryAccessResult GuestBus::write64(std::uint32_t a, std::uint64_t v) {
     std::uint32_t o = 0u;
-    return translate(a, o) ? ram_->write64_checked(o, v) : MemoryAccessResult::OutOfBounds;
+    return translate(a, 8u, o) ? ram_->write64_checked(o, v) : MemoryAccessResult::OutOfBounds;
 }
 
 StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
