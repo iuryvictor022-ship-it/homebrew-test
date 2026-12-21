@@ -226,7 +226,11 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         }
         case 26: { // cntlzw: count leading zero bits in the low 32-bit word
             const std::uint32_t word = static_cast<std::uint32_t>(gpr[rt_rs]);
-            result = word == 0u ? 32u : static_cast<std::uint64_t>(__builtin_clz(word));
+            unsigned count = 0u;
+            while (count < 32u && (word & (std::uint32_t{1} << (31u - count))) == 0u) {
+                ++count;
+            }
+            result = count;
             break;
         }
         case 28:  result = gpr[rt_rs] & gpr[rb]; break; // and
