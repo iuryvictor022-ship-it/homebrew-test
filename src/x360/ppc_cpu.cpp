@@ -168,6 +168,23 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         const bool record = (instruction & 1u) != 0u;
         std::uint64_t result = 0;
         switch (xo) {
+        case 122: { // popcntb: count set bits independently in each source byte
+            if (rb != 0u) return StepResult::InvalidForm;
+            const std::uint64_t source = gpr[ra];
+            for (unsigned byte = 0u; byte < 8u; ++byte) {
+                std::uint8_t value = static_cast<std::uint8_t>(source >> (byte * 8u));
+                std::uint8_t count = 0u;
+                while (value != 0u) {
+                    count = static_cast<std::uint8_t>(count + (value & 1u));
+                    value = static_cast<std::uint8_t>(value >> 1u);
+                }
+                result |= static_cast<std::uint64_t>(count) << (byte * 8u);
+            }
+            gpr[rt_rs] = result;
+            if (record) set_cr0_from_signed(cr, result, (xer & XER_SO) != 0u);
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         case 104: { // neg: RT = -RA (non-overflow form)
             if (rb != 0u) return StepResult::InvalidForm;
             result = std::uint64_t{0} - gpr[ra];
