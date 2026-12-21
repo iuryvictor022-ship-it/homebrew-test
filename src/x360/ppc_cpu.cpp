@@ -142,18 +142,18 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         if ((instruction & 0x0000e000u) != 0u) return StepResult::InvalidForm;
         const unsigned bo = (instruction >> 21u) & 31u;
         // bcctr cannot decrement/test CTR because CTR supplies the target.
-        if (xo == 528u && (bo & 0x10u) == 0u) return StepResult::InvalidForm;
+        if (xo == 528u && (bo & 0x04u) == 0u) return StepResult::InvalidForm;
         const unsigned bi = (instruction >> 16u) & 31u;
         bool ctr_ok = true;
-        if ((bo & 0x10u) == 0u) {
+        if ((bo & 0x04u) == 0u) {
             --ctr;
             const bool ctr_nonzero = ctr != 0u;
-            ctr_ok = ctr_nonzero != ((bo & 0x08u) != 0u);
+            ctr_ok = ctr_nonzero != ((bo & 0x02u) != 0u);
         }
         bool condition_ok = true;
-        if ((bo & 0x04u) == 0u) {
+        if ((bo & 0x10u) == 0u) {
             const bool cr_bit = ((cr >> (31u - bi)) & 1u) != 0u;
-            condition_ok = cr_bit == ((bo & 0x02u) != 0u);
+            condition_ok = cr_bit == ((bo & 0x08u) != 0u);
         }
         const std::uint64_t target = (xo == 16u ? lr : ctr) & ~std::uint64_t{3};
         if ((instruction & 1u) != 0u) lr = next_pc;
