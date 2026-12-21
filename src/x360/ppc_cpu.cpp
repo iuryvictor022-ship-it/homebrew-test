@@ -426,6 +426,12 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
         set_cr_field(cr, field, lhs < rhs, lhs > rhs, lhs == rhs);
         pc = next_pc; return StepResult::Executed;
     }
+    case 7: { // mulli: low 64 bits of RA * sign-extended SI
+        const std::int64_t signed_immediate = static_cast<std::int16_t>(immediate);
+        gpr[rt_rs] = gpr[ra] * static_cast<std::uint64_t>(signed_immediate);
+        pc = next_pc;
+        return StepResult::Executed;
+    }
     case 14: // addi
         gpr[rt_rs] = base + static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int16_t>(immediate)));
         pc = next_pc; return StepResult::Executed;
