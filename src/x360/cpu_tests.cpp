@@ -14,6 +14,21 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[2] = 0u;
     const std::uint32_t misaligned_lwz = (32u << 26u) | (1u << 21u) | (2u << 16u) | 1u;
     if (cpu.step_detailed(misaligned_lwz) != StepResult::MemoryMisaligned) return false;
+    // Failed loads must not alter destination registers or advance the guest PC.
+    cpu.gpr[1] = 0xfeedfaceu;
+    const auto fault_pc = cpu.pc;
+    if (cpu.step_detailed(bad_lwz) != StepResult::MemoryOutOfBounds ||
+        cpu.gpr[1] != 0xfeedfaceu || cpu.pc != fault_pc) return false;
+    // Failed stores must not advance PC or modify any in-range memory bytes.
+    cpu.gpr[2] = 0x00100000u;
+    cpu.gpr[3] = 0x12345678u;
+    std::uint32_t before_store = 0;
+    if (cpu.memory.read32_checked(0x100u, before_store) != MemoryAccessResult::Success) return false;
+    const std::uint32_t bad_stw = (36u << 26u) | (3u << 21u) | (2u << 16u);
+    if (cpu.step_detailed(bad_stw) != StepResult::MemoryOutOfBounds || cpu.pc != fault_pc) return false;
+    std::uint32_t after_store = 0;
+    if (cpu.memory.read32_checked(0x100u, after_store) != MemoryAccessResult::Success ||
+        after_store != before_store) return false;
     const std::uint32_t unsupported_cmpl = (31u << 26u) | (1u << 21u) |
                                            (2u << 16u) | (32u << 1u) |
                                            (1u << 21u);
