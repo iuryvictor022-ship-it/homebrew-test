@@ -4,7 +4,7 @@
 #include <vector>
 #include <cstdio>
 
-#define X360_TEST_FAIL() do { std::fprintf(stderr, "X360 regression failure at line %d\\n", __LINE__); X360_TEST_FAIL(); } while (false)
+#define X360_TEST_FAIL() do { std::fprintf(stderr, "X360 regression failure at line %d\\n", __LINE__); return false; } while (false)
 
 namespace x360 {
 bool run_cpu_smoke_tests() {
