@@ -20,6 +20,11 @@ bool run_cpu_smoke_tests() {
     const std::uint32_t high_address_stw = (36u << 26u) | (3u << 21u) | (2u << 16u);
     if (cpu.step_detailed(high_address_stw) != StepResult::MemoryOutOfBounds ||
         cpu.pc != high_address_pc) return false;
+    // Effective-address addition itself must not wrap at the 64-bit boundary.
+    cpu.gpr[2] = 0xffffffffffffffffull;
+    const std::uint32_t wrapping_lwz = bad_lwz | 1u;
+    if (cpu.step_detailed(wrapping_lwz) != StepResult::MemoryOutOfBounds ||
+        cpu.gpr[1] != 0xfeedfaceu || cpu.pc != high_address_pc) return false;
     cpu.gpr[2] = 0u;
     const std::uint32_t misaligned_lwz = (32u << 26u) | (1u << 21u) | (2u << 16u) | 1u;
     if (cpu.step_detailed(misaligned_lwz) != StepResult::MemoryMisaligned) return false;
