@@ -43,6 +43,14 @@ bool run_cpu_smoke_tests() {
     if (cpu.memory.write32_checked(0x100u, 0x12345678u) != MemoryAccessResult::Success) return false;
     if (cpu.memory.read32_checked(0x100u, checked_word) != MemoryAccessResult::Success ||
         checked_word != 0x12345678u) return false;
+    std::uint16_t checked_halfword = 0;
+    if (cpu.memory.write16_checked(0x102u, 0xabcd) != MemoryAccessResult::Success) return false;
+    if (cpu.memory.read16_checked(0x102u, checked_halfword) != MemoryAccessResult::Success ||
+        checked_halfword != 0xabcdu) return false;
+    if (cpu.memory.read16_checked(0x101u, checked_halfword) != MemoryAccessResult::Misaligned) return false;
+    if (cpu.memory.read16_checked(0x00100000u, checked_halfword) != MemoryAccessResult::OutOfBounds) return false;
+    if (cpu.memory.write16_checked(0x101u, 0x1234u) != MemoryAccessResult::Misaligned) return false;
+    if (cpu.memory.write16_checked(0x00100000u, 0x1234u) != MemoryAccessResult::OutOfBounds) return false;
     if (!cpu.step((14u << 26u) | (3u << 21u) | 42u) || cpu.gpr[3] != 42u || cpu.pc != 4u) return false;
     if (!cpu.step((15u << 26u) | (4u << 21u) | 1u) || cpu.gpr[4] != 0x10000u) return false;
     if (!cpu.step((24u << 26u) | (3u << 21u) | (5u << 16u) | 0x100u) || cpu.gpr[5] != 0x12au) return false;
@@ -63,6 +71,9 @@ bool run_cpu_smoke_tests() {
     if (cpu.step(lwzu) || cpu.pc != update_fault_pc || cpu.gpr[22] != 0x00100000u) return false;
     const std::uint32_t invalid_lwzu = (33u << 26u) | (22u << 21u) | (22u << 16u);
     if (cpu.step(invalid_lwzu) || cpu.pc != update_fault_pc) return false;
+    const std::uint32_t failing_stwu = (37u << 26u) | (23u << 21u) | (22u << 16u) | 0x20u;
+    if (cpu.step_detailed(failing_stwu) != StepResult::MemoryOutOfBounds ||
+        cpu.pc != update_fault_pc || cpu.gpr[22] != 0x00100000u) return false;
     cpu.gpr[22] = 0x180u;
     // Halfword loads/stores use big-endian order and distinguish zero/sign extension.
     cpu.gpr[9] = 0x000080feu;
