@@ -1137,6 +1137,18 @@ bool run_cpu_smoke_tests() {
         cpu.cr != 0x76543210u || cpu.xer != 0x60000000u ||
         cpu.pc != mcrxr_fault_pc) X360_TEST_FAIL();
 
+    // isync advances the instruction stream without mutating architectural data state.
+    const std::uint32_t isync = (19u << 26u) | (150u << 1u);
+    cpu.pc = 0x7f10u; cpu.cr = 0x89abcdefu; cpu.xer = 0xe0000000u;
+    cpu.gpr[7] = 0x123456789abcdef0ull; cpu.lr = 0x7654u; cpu.ctr = 9u;
+    if (!cpu.step(isync) || cpu.pc != 0x7f14u ||
+        cpu.cr != 0x89abcdefu || cpu.xer != 0xe0000000u ||
+        cpu.gpr[7] != 0x123456789abcdef0ull || cpu.lr != 0x7654u ||
+        cpu.ctr != 9u) X360_TEST_FAIL();
+    const auto isync_fault_pc = cpu.pc;
+    if (cpu.step_detailed(isync | (1u << 11u)) != StepResult::InvalidForm ||
+        cpu.pc != isync_fault_pc) X360_TEST_FAIL();
+
     // mcrf copies one CR nibble without changing any other field.
     const auto make_mcrf = [](unsigned bf, unsigned bfa) {
         return (19u << 26u) | (bf << 23u) | (bfa << 18u);
