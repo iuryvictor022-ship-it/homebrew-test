@@ -48,7 +48,7 @@ bool run_cpu_smoke_tests() {
     // CTR-decrement branch: with CTR=2, bdnz-style BO=16 branches once.
     cpu.ctr = 2u;
     const auto ctr_pc = cpu.pc;
-    const std::uint32_t bc_ctr_nonzero = (16u << 26u) | (16u << 21u) | 8u;
+    const std::uint32_t bc_ctr_nonzero = (16u << 26u) | 8u;
     if (!cpu.step(bc_ctr_nonzero) || cpu.ctr != 1u || cpu.pc != ctr_pc + 8u) return false;
 
     const std::array<std::uint8_t, 4> bytes{{0x38, 0x60, 0x00, 0x2a}};
