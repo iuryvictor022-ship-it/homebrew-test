@@ -69,6 +69,20 @@ bool run_cpu_smoke_tests() {
         mapped_bus.read64(0x1004u, mapped_double) != MemoryAccessResult::Misaligned)
         X360_TEST_FAIL();
 
+    // A multi-byte access may not wrap beyond the 32-bit guest address space.
+    GuestMemory top_ram(8u);
+    GuestBus top_bus(top_ram, 0xfffffffcu);
+    std::uint32_t top_word = 0u;
+    std::uint64_t top_double = 0u;
+    if (top_bus.write32(0xfffffffcu, 0x12345678u) != MemoryAccessResult::Success ||
+        top_bus.read32(0xfffffffcu, top_word) != MemoryAccessResult::Success ||
+        top_word != 0x12345678u ||
+        top_bus.read64(0xfffffffcu, top_double) != MemoryAccessResult::OutOfBounds ||
+        top_bus.write64(0xfffffffcu, 0x0123456789abcdefull) != MemoryAccessResult::OutOfBounds ||
+        top_bus.read8(0xffffffffu, mapped_byte) != MemoryAccessResult::Success ||
+        top_bus.read16(0xffffffffu, mapped_half) != MemoryAccessResult::OutOfBounds)
+        X360_TEST_FAIL();
+
     // Non-power-of-two RAM sizes exercise exact-end bounds and alignment.
     GuestMemory edge_memory(9u);
     std::uint64_t edge_value = 0xfeedfacecafebeefull;
