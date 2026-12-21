@@ -151,9 +151,10 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
                     : static_cast<std::int32_t>(gpr[(instruction >> 11u) & 31u] & 0xffffffffu);
                 set_cr_field(cr, field, lhs < rhs, lhs > rhs, lhs == rhs);
             } else {
-                if (is_64) return StepResult::InvalidForm; // 64-bit logical compare is not implemented here
-                const std::uint32_t lhs = static_cast<std::uint32_t>(gpr[ra]);
-                const std::uint32_t rhs = static_cast<std::uint32_t>(gpr[(instruction >> 11u) & 31u]);
+                const std::uint64_t lhs = is_64 ? gpr[ra]
+                    : static_cast<std::uint32_t>(gpr[ra]);
+                const std::uint64_t rhs = is_64 ? gpr[(instruction >> 11u) & 31u]
+                    : static_cast<std::uint32_t>(gpr[(instruction >> 11u) & 31u]);
                 set_cr_field(cr, field, lhs < rhs, lhs > rhs, lhs == rhs);
             }
             pc = next_pc;
@@ -179,9 +180,10 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
     switch (opcode) {
     case 10: { // cmpli (unsigned immediate compare)
         const unsigned field = (instruction >> 23u) & 7u;
-        if ((instruction & (1u << 21u)) != 0u) return StepResult::InvalidForm; // 64-bit form not implemented
-        const std::uint32_t lhs = static_cast<std::uint32_t>(gpr[ra]);
-        const std::uint32_t rhs = immediate;
+        const bool is_64 = (instruction & (1u << 21u)) != 0u;
+        const std::uint64_t lhs = is_64 ? gpr[ra]
+            : static_cast<std::uint32_t>(gpr[ra]);
+        const std::uint64_t rhs = immediate;
         set_cr_field(cr, field, lhs < rhs, lhs > rhs, lhs == rhs);
         pc = next_pc; return StepResult::Executed;
     }
