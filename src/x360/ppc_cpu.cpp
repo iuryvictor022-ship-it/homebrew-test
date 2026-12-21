@@ -76,9 +76,29 @@ bool PpcCpu::step(std::uint32_t instruction) {
     const std::uint64_t base = ra == 0 ? 0 : gpr[ra];
     const std::uint64_t next_pc = pc + 4u;
 
-    if (opcode == 31u) { // selected X-form integer operations
-        const unsigned rb = (instruction >> 11u) & 31u;
+    if (opcode == 31u) { // selected X-form integer operations and compares
         const unsigned xo = (instruction >> 1u) & 0x3ffu;
+        if (xo == 0u || xo == 32u) { // cmp / cmpl
+            const unsigned field = (instruction >> 23u) & 7u;
+            const bool is_64 = (instruction & (1u << 21u)) != 0u;
+            if (xo == 0u) {
+                const std::int64_t lhs = is_64
+                    ? static_cast<std::int64_t>(gpr[ra])
+                    : static_cast<std::int32_t>(gpr[ra] & 0xffffffffu);
+                const std::int64_t rhs = is_64
+                    ? static_cast<std::int64_t>(gpr[(instruction >> 11u) & 31u])
+                    : static_cast<std::int32_t>(gpr[(instruction >> 11u) & 31u] & 0xffffffffu);
+                set_cr_field(cr, field, lhs < rhs, lhs > rhs, lhs == rhs);
+            } else {
+                if (is_64) return false; // 64-bit logical compare is not implemented here
+                const std::uint32_t lhs = static_cast<std::uint32_t>(gpr[ra]);
+                const std::uint32_t rhs = static_cast<std::uint32_t>(gpr[(instruction >> 11u) & 31u]);
+                set_cr_field(cr, field, lhs < rhs, lhs > rhs, lhs == rhs);
+            }
+            pc = next_pc;
+            return true;
+        }
+        const unsigned rb = (instruction >> 11u) & 31u;
         const bool record = (instruction & 1u) != 0u;
         std::uint64_t result = 0;
         switch (xo) {
