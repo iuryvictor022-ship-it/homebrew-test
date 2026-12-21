@@ -29,6 +29,16 @@ bool run_cpu_smoke_tests() {
     if (!cpu.step(xform(10, 15, 11, 444)) || cpu.gpr[15] != 23u) return false;
     if (!cpu.step(xform(10, 16, 11, 316)) || cpu.gpr[16] != 20u) return false;
 
+    // Register compares target CR field 2 and preserve the other CR fields.
+    cpu.gpr[20] = 3u; cpu.gpr[21] = 8u;
+    const std::uint32_t cmp_reg = (31u << 26u) | (2u << 23u) |
+                                  (20u << 16u) | (21u << 11u);
+    if (!cpu.step(cmp_reg) || ((cpu.cr >> 20u) & 0xfu) != 8u) return false;
+    cpu.gpr[20] = 9u; cpu.gpr[21] = 8u;
+    const std::uint32_t cmpl_reg = (31u << 26u) | (2u << 23u) |
+                                   (20u << 16u) | (21u << 11u) | (32u << 1u);
+    if (!cpu.step(cmpl_reg) || ((cpu.cr >> 20u) & 0xfu) != 4u) return false;
+
     // Compare updates CR0; bc can consume its LT bit without touching CTR.
     cpu.gpr[17] = 5u;
     const std::uint32_t cmpi_lt = (11u << 26u) | (17u << 16u) | 7u;
