@@ -135,6 +135,9 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[20] = 0x0000000100000000ull;
     cpu.gpr[21] = 0x00000000ffffffffull;
     if (!cpu.step(cmpd) || ((cpu.cr >> 20u) & 0xfu) != 4u) return false;
+    cpu.gpr[20] = 0x8000000000000000ull;
+    cpu.gpr[21] = 0x8000000000000000ull;
+    if (!cpu.step(cmpd) || ((cpu.cr >> 20u) & 0xfu) != 2u) return false;
     cpu.gpr[22] = 0xffffffffffffffffull;
     const std::uint32_t cmpdi = (11u << 26u) | (2u << 23u) | (1u << 21u) |
                                 (22u << 16u) | 1u;
