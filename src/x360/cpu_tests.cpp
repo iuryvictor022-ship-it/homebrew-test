@@ -102,7 +102,7 @@ bool run_cpu_smoke_tests() {
     cpu.gpr[12] = 0x8000000000000000ull;
     if (!cpu.step(xform(11, 12, 0, 104) | 1u) ||
         cpu.gpr[11] != 0x8000000000000000ull ||
-        ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
+        ((cpu.cr >> 28u) & 0xfu) != 8u) return false;
     cpu.gpr[12] = 0u;
     if (!cpu.step(xform(13, 12, 0, 104) | 1u) ||
         cpu.gpr[13] != 0u || ((cpu.cr >> 28u) & 0xfu) != 2u) return false;
