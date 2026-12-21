@@ -326,6 +326,19 @@ bool run_cpu_smoke_tests() {
         cpu.gpr[12] != 0xfffffffffffffffdull ||
         (cpu.xer & 0x20000000u) != 0u) return false;
 
+    // OE forms update OV and sticky SO while preserving the carry result.
+    cpu.xer = 0x20000000u; cpu.gpr[10] = 0x7fffffffffffffffull; cpu.gpr[11] = 0u;
+    if (!cpu.step(xform(12, 10, 11, 650)) ||
+        cpu.gpr[12] != 0x8000000000000000ull ||
+        (cpu.xer & 0xe0000000u) != 0xe0000000u) return false; // addeo overflow
+    cpu.xer = 0x20000000u; cpu.gpr[10] = 1u; cpu.gpr[11] = 0x8000000000000000ull;
+    if (!cpu.step(xform(12, 10, 11, 648)) ||
+        cpu.gpr[12] != 0x7fffffffffffffffull ||
+        (cpu.xer & 0xe0000000u) != 0xe0000000u) return false; // subfeo overflow
+    cpu.xer = 0xc0000000u; cpu.gpr[10] = 2u; cpu.gpr[11] = 5u;
+    if (!cpu.step(xform(12, 10, 11, 650)) ||
+        cpu.gpr[12] != 7u || (cpu.xer & 0xc0000000u) != 0x80000000u) return false;
+
     // subfc sets CA when RB >= RA and clears it when an unsigned borrow occurs.
     cpu.gpr[10] = 3u; cpu.gpr[11] = 5u;
     if (!cpu.step(xform(12, 10, 11, 8)) || cpu.gpr[12] != 2u ||
