@@ -91,13 +91,22 @@ bool run_cpu_smoke_tests() {
         cpu.cr != 0x76543210u || cpu.xer != 0x80000000u) return false;
     cpu.gpr[9] = 0xffffffffu; cpu.gpr[10] = 2u;
     if (!cpu.step(mullw(12, 9, 10)) ||
-        cpu.gpr[12] != 0xfffffffffffffffeull) return false;
+        cpu.gpr[12] != 0x00000000fffffffeull) return false;
     cpu.gpr[9] = 0x7fffffffu; cpu.gpr[10] = 2u;
     if (!cpu.step(mullw(13, 9, 10, true)) ||
         cpu.gpr[13] != 0x00000000fffffffeull ||
         ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
-    const auto mullw_pc = cpu.pc;
-    if (cpu.step(mullw(14, 9, 10) | (1u << 10u)) || cpu.pc != mullw_pc) return false; // OE unsupported
+    // OE sets OV for signed 32-bit overflow and makes SO sticky.
+    cpu.gpr[9] = 0x7fffffffu; cpu.gpr[10] = 2u; cpu.xer = 0u;
+    if (!cpu.step(mullw(14, 9, 10) | (1u << 10u)) ||
+        cpu.gpr[14] != 0x00000000fffffffeull ||
+        (cpu.xer & 0xc0000000u) != 0xc0000000u) return false;
+    cpu.gpr[9] = 3u; cpu.gpr[10] = 7u; cpu.xer = 0xc0000000u;
+    if (!cpu.step(mullw(15, 9, 10) | (1u << 10u)) ||
+        cpu.gpr[15] != 21u || (cpu.xer & 0xc0000000u) != 0x80000000u) return false;
+    cpu.gpr[9] = 0x7fffffffu; cpu.gpr[10] = 2u; cpu.xer = 0u;
+    if (!cpu.step(mullw(16, 9, 10, true) | (1u << 10u)) ||
+        ((cpu.cr >> 28u) & 0xfu) != 9u) return false;
 
     // mulhw returns the high word of a signed 32x32 product.
     const auto mulhw = [](unsigned rt, unsigned ra, unsigned rb, bool record = false) {
