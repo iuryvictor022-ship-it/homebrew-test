@@ -6,6 +6,15 @@
 namespace x360 {
 bool run_cpu_smoke_tests() {
     PpcCpu cpu;
+    // Checked memory APIs distinguish alignment faults from range faults.
+    std::uint32_t checked_word = 0;
+    if (cpu.memory.read32_checked(1u, checked_word) != MemoryAccessResult::Misaligned) return false;
+    if (cpu.memory.read32_checked(0x00100000u, checked_word) != MemoryAccessResult::OutOfBounds) return false;
+    if (cpu.memory.write32_checked(1u, 0x12345678u) != MemoryAccessResult::Misaligned) return false;
+    if (cpu.memory.write32_checked(0x00100000u, 0x12345678u) != MemoryAccessResult::OutOfBounds) return false;
+    if (cpu.memory.write32_checked(0x100u, 0x12345678u) != MemoryAccessResult::Success) return false;
+    if (cpu.memory.read32_checked(0x100u, checked_word) != MemoryAccessResult::Success ||
+        checked_word != 0x12345678u) return false;
     if (!cpu.step((14u << 26u) | (3u << 21u) | 42u) || cpu.gpr[3] != 42u || cpu.pc != 4u) return false;
     if (!cpu.step((15u << 26u) | (4u << 21u) | 1u) || cpu.gpr[4] != 0x10000u) return false;
     if (!cpu.step((24u << 26u) | (3u << 21u) | (5u << 16u) | 0x100u) || cpu.gpr[5] != 0x12au) return false;
