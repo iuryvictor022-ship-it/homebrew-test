@@ -1014,6 +1014,21 @@ bool run_cpu_smoke_tests() {
     if (!fetch_cpu.memory.write32(8u, 0u) ||
         fetch_cpu.step_from_memory() != StepResult::InvalidInstruction ||
         fetch_cpu.pc != 8u) X360_TEST_FAIL();
+    PpcCpu run_cpu;
+    const std::uint32_t run_addi_r3_5 = (14u << 26u) | (3u << 21u) | 5u;
+    const std::uint32_t run_addi_r4_r3_7 = (14u << 26u) | (4u << 21u) | (3u << 16u) | 7u;
+    if (!run_cpu.memory.write32(0u, run_addi_r3_5) ||
+        !run_cpu.memory.write32(4u, run_addi_r4_r3_7)) X360_TEST_FAIL();
+    std::size_t executed_steps = 99u;
+    if (run_cpu.run_steps(1u, executed_steps) != StepResult::Executed ||
+        executed_steps != 1u || run_cpu.gpr[3] != 5u ||
+        run_cpu.gpr[4] != 0u || run_cpu.pc != 4u) X360_TEST_FAIL();
+    if (run_cpu.run_steps(4u, executed_steps) != StepResult::MemoryOutOfBounds ||
+        executed_steps != 1u || run_cpu.gpr[4] != 12u ||
+        run_cpu.pc != 8u) X360_TEST_FAIL();
+    if (run_cpu.run_steps(0u, executed_steps) != StepResult::Executed ||
+        executed_steps != 0u || run_cpu.pc != 8u) X360_TEST_FAIL();
+
     fetch_cpu.pc = 2u;
     if (fetch_cpu.step_from_memory() != StepResult::MemoryMisaligned ||
         fetch_cpu.pc != 2u) X360_TEST_FAIL();
