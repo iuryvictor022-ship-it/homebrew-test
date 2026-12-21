@@ -186,6 +186,23 @@ StepResult PpcCpu::step_detailed(std::uint32_t instruction) {
             pc = next_pc;
             return StepResult::Executed;
         }
+        if (xo == 339u || xo == 467u) { // mfspr / mtspr for XER, LR, CTR
+            if ((instruction & 1u) != 0u) return StepResult::InvalidForm;
+            const unsigned spr = (((instruction >> 11u) & 31u) << 5u) |
+                                 ((instruction >> 16u) & 31u);
+            std::uint64_t* special = nullptr;
+            if (spr == 1u) special = reinterpret_cast<std::uint64_t*>(&xer);
+            else if (spr == 8u) special = &lr;
+            else if (spr == 9u) special = &ctr;
+            else return StepResult::InvalidInstruction;
+            if (xo == 339u) {
+                gpr[rt_rs] = *special;
+            } else {
+                *special = gpr[rt_rs];
+            }
+            pc = next_pc;
+            return StepResult::Executed;
+        }
         const unsigned rb = (instruction >> 11u) & 31u;
         const bool record = (instruction & 1u) != 0u;
         std::uint64_t result = 0;
